@@ -1,4 +1,4 @@
-import { makeTask, diagnose, explain, lessonSteps, tens, units } from './subtraction.js';
+import { makeTask, diagnose, explain, lessonSteps, tens, units, LESSON_TASKS } from './subtraction.js';
 
 const TASKS_IN_ROUND = 5;
 
@@ -22,18 +22,66 @@ function el(tag, props = {}, ...children) {
   return node;
 }
 
-function show(...nodes) {
+let audio = null;
+let nextLesson = 0;
+
+function stopSound() {
   window.speechSynthesis?.cancel();
+  audio?.pause();
+}
+
+// Играем записанную фразу; если файла нет, читает голос браузера.
+function playStep(task, index, text) {
+  stopSound();
+  audio = new Audio(`audio/${task.a}-${task.b}-${index + 1}.mp3`);
+  audio.play().catch(() => speak(text));
+}
+
+function show(...nodes) {
+  stopSound();
   screen.replaceChildren(...nodes);
 }
+
+// Из русских голосов устройства выбираем самый «живой»: сначала нейронные
+// (в Edge они называются Natural), потом голоса Google, потом любой.
+function bestVoice() {
+  const russian = window.speechSynthesis.getVoices().filter((v) => v.lang.startsWith('ru'));
+  return (
+    russian.find((v) => v.name.includes('Natural')) ??
+    russian.find((v) => v.name.includes('Google')) ??
+    russian[0] ??
+    null
+  );
+}
+// Список голосов загружается не сразу, поэтому запрашиваем его заранее.
+window.speechSynthesis?.getVoices();
 
 function speak(text) {
   if (!window.speechSynthesis) return;
   window.speechSynthesis.cancel();
   const phrase = new SpeechSynthesisUtterance(text.replaceAll('−', ' минус '));
   phrase.lang = 'ru-RU';
+  phrase.voice = bestVoice();
   phrase.rate = 0.9;
   window.speechSynthesis.speak(phrase);
+}
+
+// Персонаж-помощник: кубик единицы. mood: 'hi', 'happy' или 'think'.
+function mascot(mood = 'hi') {
+  const mouths = { hi: 'M38 66 Q50 76 62 66', happy: 'M34 62 Q50 84 66 62', think: 'M40 70 H60' };
+  const box = el('div', { class: `mascot ${mood}`, 'aria-hidden': 'true' });
+  box.innerHTML = `<svg viewBox="0 0 100 100">
+    <rect class="body" x="10" y="14" width="80" height="76" rx="22"/>
+    <circle class="eye" cx="36" cy="46" r="6"/><circle class="eye" cx="64" cy="46" r="6"/>
+    <path class="mouth" d="${mouths[mood]}"/></svg>`;
+  return box;
+}
+
+// Звёздочки: сколько примеров из раунда уже решено.
+function stars(solved) {
+  const row = el('div', { class: 'stars', role: 'img', 'aria-label': `Решено ${solved} из ${TASKS_IN_ROUND}` });
+  for (let i = 0; i < TASKS_IN_ROUND; i++) row.append(el('span', { class: i < solved ? 'on' : '' }, '★'));
+  return row;
 }
 
 const button = (label, onclick, extra = '') =>
@@ -41,18 +89,19 @@ const button = (label, onclick, extra = '') =>
 
 function showMenu() {
   const cards = GRADES.map(({ grade, topic, start }) => {
-    const card = button('', start ?? (() => {}), 'card');
-    card.append(el('b', {}, `${grade} класс`), el('span', {}, topic), el('small', {}, start ? 'Начать' : 'Скоро'));
+    const card = button('', start ?? (() => {}), `card g${grade}`);
+    card.append(el('b', {}, String(grade)), el('strong', {}, 'класс'), el('span', {}, topic), el('small', {}, start ? 'Начать' : 'Скоро'));
     card.disabled = !start;
     return card;
   });
-  show(el('h1', {}, 'Где ошибка?'), el('p', {}, 'Выбери свой класс'), el('div', { class: 'grid' }, ...cards));
+  show(mascot('hi'), el('h1', {}, 'Где ошибка?'), el('p', { class: 'muted' }, 'Привет! Выбери свой класс'), el('div', { class: 'grid' }, ...cards));
 }
 
 function showTopic() {
   show(
+    mascot('hi'),
     el('h1', {}, 'Вычитание в столбик'),
-    button('Мини-урок', () => showLesson(makeTask(), 0)),
+    button('Мини-урок', () => showLesson(LESSON_TASKS[nextLesson++ % LESSON_TASKS.length], 0)),
     button('Решать примеры', startRound),
     button('Назад', showMenu, 'quiet'),
   );
@@ -73,7 +122,7 @@ function showLesson(task, index, onDone = showTopic) {
     el('p', { class: 'muted' }, `Шаг ${index + 1} из ${steps.length}`),
     el('p', { class: 'lesson' }, step.text),
     blocks(step.rods, step.cubes),
-    button('Прочитать вслух', () => speak(step.text), 'quiet'),
+    button('Прочитать вслух', () => playStep(task, index, step.text), 'quiet'),
     button(last ? 'Понятно' : 'Дальше', () => (last ? onDone() : showLesson(task, index + 1, onDone))),
   );
 }
@@ -112,6 +161,7 @@ function showTask(round) {
         }
         feedback.classList.toggle('ok', kind === 'correct');
         feedback.replaceChildren(
+          mascot(kind === 'correct' ? 'happy' : 'think'),
           el('p', {}, explain(kind, task)),
           ...(kind === 'correct' ? [] : [button('Показать на кубиках', () => showLesson(task, 0, () => showTask(round)), 'quiet')]),
           button('Дальше', () => showTask(round)),
@@ -125,14 +175,16 @@ function showTask(round) {
     check,
   );
 
-  show(el('p', { class: 'muted' }, `Осталось примеров: ${round.queue.length}`), form, feedback, button('Выйти', showTopic, 'quiet'));
+  show(stars(round.solved), form, feedback, button('Выйти', showTopic, 'link'));
   // В столбике первыми считают единицы.
   inUnits.focus();
 }
 
 function showResult({ solved, mistakes }) {
   show(
-    el('h1', {}, 'Готово!'),
+    mascot('happy'),
+    stars(solved),
+    el('h1', {}, 'Молодец!'),
     el('p', {}, `Решено примеров: ${solved}. Ошибок по пути: ${mistakes}.`),
     button('Ещё раз', startRound),
     button('В меню', showMenu, 'quiet'),

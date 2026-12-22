@@ -7,6 +7,13 @@ export const units = (n) => n % 10;
 // Нужно ли занимать десяток: верхняя цифра единиц меньше нижней.
 export const needsBorrow = (a, b) => units(a) < units(b);
 
+// Примеры мини-урока постоянные, чтобы к ним можно было записать озвучку.
+export const LESSON_TASKS = [
+  { a: 52, b: 28 },
+  { a: 41, b: 17 },
+  { a: 63, b: 36 },
+];
+
 export function makeTask(random = Math.random) {
   const pick = (min, max) => min + Math.floor(random() * (max - min + 1));
   for (;;) {

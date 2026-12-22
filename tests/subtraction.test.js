@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeTask, needsBorrow, diagnose, lessonSteps } from '../js/subtraction.js';
+import { makeTask, needsBorrow, diagnose, lessonSteps, units, LESSON_TASKS } from '../js/subtraction.js';
 
 const task = { a: 52, b: 28 };
 
@@ -23,4 +23,10 @@ test('программа различает типичные ошибки', () =
 test('мини-урок заканчивается правильным ответом', () => {
   const last = lessonSteps(task).at(-1);
   assert.equal(last.rods * 10 + last.cubes, task.a - task.b);
+});
+
+test('примеры мини-урока подходят под разбор ошибок', () => {
+  for (const { a, b } of LESSON_TASKS) {
+    assert.ok(needsBorrow(a, b) && units(b) - units(a) !== 5);
+  }
 });
