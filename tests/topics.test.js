@@ -63,3 +63,32 @@ test('к каждому шагу мини-урока записан звук', (
     }
   }
 });
+
+test('3 и 4 класс: все возможные примеры объясняются верно', () => {
+  for (let b = 3; b <= 9; b++) {
+    for (let a = 3; a <= 98; a++) {
+      const topic = a < 10 ? multiplication : columnMultiplication;
+      const task = { a, b };
+      if ((a >= 10 && (a % 10) * b < 10) || !isClear(topic, task)) continue;
+      const most = 10 ** topic.boxes;
+      for (let value = 0; value < most; value++) {
+        const kind = diagnose(topic, task, value);
+        assert.equal(kind === 'correct', value === a * b);
+        const text = explain(topic, kind, task, value);
+        assert.doesNotMatch(text, /undefined|NaN/);
+        // Каждое равенство в объяснении должно быть верным.
+        for (const [, x, sign, y, z] of text.matchAll(/(\d+) ([×+−]) (\d+) = (\d+)/g)) {
+          assert.equal({ '×': x * y, '+': +x + +y, '−': x - y }[sign], +z, text);
+        }
+        for (const [, v, x, y] of text.matchAll(/(\d+) — это (\d+) × (\d+)/g)) assert.equal(+v, x * y);
+      }
+    }
+  }
+});
+
+test('4 класс: подсказка указывает на нужный разряд', () => {
+  const task = { a: 47, b: 6 }; // 282
+  assert.equal(diagnose(columnMultiplication, task, 283), 'unitsWrong');
+  assert.equal(diagnose(columnMultiplication, task, 272), 'tensWrong');
+  assert.equal(diagnose(columnMultiplication, task, 242), 'forgotCarry');
+});

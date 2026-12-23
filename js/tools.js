@@ -44,6 +44,8 @@ export function diagnose(topic, task, value) {
   const known = topic.mistakes(task).find(([, wrong]) => wrong === value);
   if (known) return known[0];
   if (value === reversed(correct)) return 'reversed';
+  const place = topic.locate?.(task, value);
+  if (place) return place;
   if (Math.abs(value - correct) === 1) return 'offByOne';
   return 'other';
 }
@@ -56,6 +58,9 @@ const COMMON = {
 };
 
 export function explain(topic, kind, task, value) {
+  if (kind === 'reversed' && topic.layout === 'column') {
+    return 'Цифры верные, но стоят наоборот. В столбике начинаем справа, с единиц. Введи ещё раз.';
+  }
   return (topic.explain[kind] ?? COMMON[kind])(task, value);
 }
 

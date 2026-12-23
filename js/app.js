@@ -4,7 +4,7 @@ import { subtraction } from './subtraction.js';
 import { multiplication } from './multiplication.js';
 import { columnMultiplication } from './column-multiplication.js';
 import { diagnose, explain, makeTasks, mistakeName } from './tools.js';
-import { answerCurrent, createRound } from './round.js';
+import { answerCurrent, createRound, isRetry } from './round.js';
 import { addChild, loadTrials, saveTrials, summary } from './trial.js';
 import { exercise } from './exercise.js';
 import { picture } from './pictures.js';
@@ -117,13 +117,13 @@ function showTask(topic, round) {
   const item = exercise(topic, task, (value) => {
     onKey = null;
     const kind = diagnose(topic, task, value);
-    answerCurrent(round, kind);
+    if (!isRetry(topic, kind)) answerCurrent(round, kind);
     showFeedback(kind, explain(topic, kind, task, value));
   });
 
   function showFeedback(kind, text) {
     const isCorrect = kind === 'correct';
-    const next = button('Дальше', () => showTask(topic, round));
+    const next = button(isRetry(topic, kind) ? 'Ввести ещё раз' : 'Дальше', () => showTask(topic, round));
     const review = button(
       'Показать, как решать',
       () => {

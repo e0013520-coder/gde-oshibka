@@ -25,14 +25,16 @@ const painters = {
     return [`Кубиков: ${total - gone}`, frame(0), ...(total > 10 ? [frame(10)] : [])];
   },
 
-  grid({ rows, cols, counted }) {
-    const line = (r) => el('div', { class: r < counted ? 'line counted' : 'line' }, ...repeat(cols, () => cell('cube')));
+  grid({ rows, cols, first, second }) {
+    const kind = (r) => (r < first ? 'cube' : r < first + second ? 'cube second' : 'cube waiting');
+    const line = (r) => el('div', { class: 'line' }, ...repeat(cols, () => cell(kind(r))));
     return [`Рядов: ${rows}, в каждом по ${cols}`, ...repeat(rows, line)];
   },
 
   column({ a, b, focus, carry, result }) {
     const digit = (text, on) => el('b', { class: on ? 'on' : '' }, text);
     const cells = String(result).padStart(3, ' ').split('');
+    const isNew = (i) => focus === 'carry' && i < 2 && cells[i] !== ' ';
     return [
       `${a} умножить на ${b}`,
       el(
@@ -42,7 +44,7 @@ const painters = {
         el('span'), el('span'), digit(String(tens(a)), focus === 'tens'), digit(String(units(a)), focus === 'units'),
         el('span', {}, '×'), el('span'), el('span'), digit(String(b), focus === 'units' || focus === 'tens'),
         el('hr'),
-        el('span'), ...cells.map((c) => digit(c, false)),
+        el('span'), ...cells.map((c, i) => digit(c, isNew(i))),
       ),
     ];
   },

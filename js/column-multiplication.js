@@ -30,11 +30,17 @@ export const columnMultiplication = {
       ['tensNotMultiplied', (tens(a) + carry) * 10 + last],
     ];
   },
+  // Если ошибка нетипичная, хотя бы подскажем, в каком разряде её искать.
+  locate({ a, b }, value) {
+    return units(value) === units(a * b) ? 'tensWrong' : 'unitsWrong';
+  },
   names: {
     added: 'сложение вместо умножения',
     forgotCarry: 'забыт перенос',
     carryTooEarly: 'перенос прибавлен до умножения',
     tensNotMultiplied: 'десятки не умножены',
+    unitsWrong: 'ошибка в единицах',
+    tensWrong: 'ошибка в десятках',
   },
   explain: {
     added: () => 'Получилось сложение. А здесь знак умножения.',
@@ -42,6 +48,12 @@ export const columnMultiplication = {
       `Почти! ${units(a)} × ${b} = ${units(a) * b}: пишем ${units(units(a) * b)}, а ${tens(units(a) * b)} в уме. Это число нужно прибавить к десяткам.`,
     carryTooEarly: ({ a, b }) =>
       `Число, которое запомнили, прибавляем после умножения. Сначала ${tens(a)} × ${b} = ${tens(a) * b}, потом прибавляем ${tens(units(a) * b)}.`,
+    unitsWrong: ({ a, b }) =>
+      `Проверь единицы: ${units(a)} × ${b} = ${units(a) * b}. Значит, справа должна стоять цифра ${units(units(a) * b)}.`,
+    tensWrong: ({ a, b }) => {
+      const carry = tens(units(a) * b);
+      return `Единицы верные! Проверь десятки: ${tens(a)} × ${b} = ${tens(a) * b}, и ещё прибавляем ${carry}. Получается ${tens(a) * b + carry}.`;
+    },
     tensNotMultiplied: ({ a, b }) => `Единицы умножены верно. Десятки тоже нужно умножить: ${tens(a)} × ${b}.`,
   },
 

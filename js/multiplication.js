@@ -23,6 +23,7 @@ export const multiplication = {
   ],
   names: { added: 'сложение вместо умножения', neighbour: 'соседняя строка таблицы' },
   explain: {
+    offByOne: ({ a, b }) => `Почти получилось, ошибка всего на один. Посчитай ещё раз: ${rows(a)} по ${b}.`,
     added: ({ a, b }) => `Получилось сложение ${a} + ${b}. А ${a} × ${b} — это ${rows(a)} по ${b}.`,
     neighbour: (task, value) => {
       const [x, y] = neighbours(task).find(([p, q]) => p * q === value);
@@ -35,12 +36,13 @@ export const multiplication = {
   lesson({ a, b }) {
     const easy = a > 5 ? 5 : 2;
     const rest = a - easy;
-    const grid = (counted) => ({ type: 'grid', rows: a, cols: b, counted });
+    // first — уже посчитанные ряды, second — те, о которых говорим сейчас.
+    const grid = (first, second = 0) => ({ type: 'grid', rows: a, cols: b, first, second });
     return [
-      { text: `${a} × ${b} — это ${rows(a)} по ${b}.`, picture: grid(0) },
+      { text: `${a} × ${b} — это ${rows(a)} по ${b}.`, picture: grid(a) },
       { text: `Сначала возьмём ${rows(easy)}: ${easy} × ${b} = ${easy * b}. Это легко запомнить.`, picture: grid(easy) },
-      { text: `${rest === 1 ? 'Остался' : 'Осталось'} ещё ${rows(rest)}: ${rest} × ${b} = ${rest * b}.`, picture: grid(a) },
-      { text: `Складываем: ${easy * b} + ${rest * b} = ${a * b}. Ответ: ${a * b}.`, picture: grid(a) },
+      { text: `${rest === 1 ? 'Остался' : 'Осталось'} ещё ${rows(rest)}: ${rest} × ${b} = ${rest * b}.`, picture: grid(easy, rest) },
+      { text: `Складываем: ${easy * b} + ${rest * b} = ${a * b}. Ответ: ${a * b}.`, picture: grid(easy, rest) },
     ];
   },
 };

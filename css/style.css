@@ -128,11 +128,11 @@ progress::-moz-progress-bar { background: var(--star); }
 .sheet .p2 { color: var(--muted); }
 .sheet hr, .sum hr { grid-column: 1 / -1; width: 100%; margin: 2px 0 6px; border: 2px solid var(--ink); border-radius: 2px; }
 .answer { display: flex; gap: 8px; }
-.sheet.column .answer { display: contents; }
-.digit { display: grid; place-items: center; width: 64px; height: 64px; border: 3px solid var(--line); border-radius: 14px; background: var(--bg); }
+.digit { display: grid; place-items: center; width: 64px; height: 64px; padding: 0; border: 3px solid var(--line); border-radius: 14px; background: var(--bg); color: inherit; font: inherit; cursor: pointer; touch-action: manipulation; }
 .digit.next { border-color: var(--accent); }
 .row .digit.off { display: none; }
-.column .digit.off { visibility: hidden; }
+.column .off { visibility: hidden; }
+.sheet .tip { grid-column: 1 / -1; margin-top: 8px; color: var(--muted); font-size: 1rem; font-weight: 500; }
 
 .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .key { min-height: 58px; padding: 6px; font-size: 1.6rem; }
@@ -156,8 +156,8 @@ progress::-moz-progress-bar { background: var(--star); }
 .ten { display: grid; grid-template-columns: repeat(5, 34px); gap: 6px; padding: 8px; border: 3px solid var(--line); border-radius: 14px; }
 .ten i { width: 34px; height: 34px; }
 .picture.grid { grid-template-columns: none; gap: 5px; }
-.line { display: flex; gap: 5px; opacity: 0.35; transition: opacity 200ms var(--ease); }
-.line.counted { opacity: 1; }
+.line { display: flex; gap: 5px; }
+.picture .waiting { opacity: 0.3; }
 .picture .line i { width: 20px; height: 20px; }
 .sum { display: grid; grid-template-columns: 32px repeat(3, 52px); align-items: center; font-size: 2.3rem; font-weight: 800; line-height: 1.25; }
 .sum small { font-size: 1.3rem; min-height: 1.4em; color: var(--rod-text); }
@@ -182,5 +182,5 @@ progress::-moz-progress-bar { background: var(--star); }
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
 @media (prefers-reduced-motion: reduce) {
   .mascot.happy, .feedback { animation: none; }
-  .btn, .line { transition: none; }
+  .btn { transition: none; }
 }
