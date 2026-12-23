@@ -219,7 +219,7 @@ footer {
 
 <div class="message error" id="error">
 <h3>Не удалось отправить ответы</h3>
-<p id="errorText">Проверьте подключение к интернету и попробуйте ещё раз.</p>
+<p id="errorText">Проверьте интернет и попробуйте ещё раз.</p>
 </div>
 
 </div>
@@ -246,12 +246,18 @@ form.addEventListener("submit", async function(e) {
     button.textContent = "Отправляем...";
     errorBox.style.display = "none";
 
+    const controller = new AbortController();
+
+    const timeout = setTimeout(() => {
+        controller.abort();
+    }, 15000);
+
     try {
         const formData = new FormData(form);
         const answers = Object.fromEntries(formData.entries());
 
         const response = await fetch(
-            "https://formsubmit.co/ajax/zarelliaxx@gmail.com",
+            "https://formsubmit.co/ajax/ilzara694@gmail.com",
             {
                 method: "POST",
                 headers: {
@@ -262,7 +268,8 @@ form.addEventListener("submit", async function(e) {
                     ...answers,
                     _subject: "Новый отзыв — Где ошибка?",
                     _template: "table"
-                })
+                }),
+                signal: controller.signal
             }
         );
 
@@ -278,13 +285,21 @@ form.addEventListener("submit", async function(e) {
         success.style.display = "block";
 
     } catch (err) {
-        errorText.textContent =
-            "Ошибка отправки: " + err.message +
-            ". Проверьте интернет и попробуйте ещё раз.";
+        if (err.name === "AbortError") {
+            errorText.textContent =
+                "Сервер не ответил за 15 секунд. Попробуйте ещё раз.";
+        } else {
+            errorText.textContent =
+                "Ошибка отправки: " + err.message +
+                ". Проверьте интернет и активацию почты FormSubmit.";
+        }
 
         errorBox.style.display = "block";
         button.disabled = false;
         button.textContent = "Попробовать ещё раз";
+
+    } finally {
+        clearTimeout(timeout);
     }
 });
 </script>
