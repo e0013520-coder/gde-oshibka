@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -139,8 +138,13 @@ footer {
 }
 
 @media(max-width: 500px) {
-    h1 { font-size: 26px; }
-    .form-card { padding: 20px; }
+    h1 {
+        font-size: 26px;
+    }
+
+    .form-card {
+        padding: 20px;
+    }
 }
 </style>
 </head>
@@ -163,43 +167,43 @@ footer {
 <form id="surveyForm">
 
 <div class="question">
-<label>1. Понятен ли тебе интерфейс сайта? Что можно улучшить?</label>
-<textarea name="Вопрос 1" placeholder="Твой ответ..." required></textarea>
+<label for="q1">1. Понятен ли тебе интерфейс сайта? Что можно улучшить?</label>
+<textarea id="q1" name="question_1" placeholder="Твой ответ..." required></textarea>
 </div>
 
 <div class="question">
-<label>2. Удобно ли тебе пользоваться сайтом? Почему?</label>
-<textarea name="Вопрос 2" placeholder="Твой ответ..." required></textarea>
+<label for="q2">2. Удобно ли тебе пользоваться сайтом? Почему?</label>
+<textarea id="q2" name="question_2" placeholder="Твой ответ..." required></textarea>
 </div>
 
 <div class="question">
-<label>3. Понятны ли тебе мини-уроки? Что было сложным?</label>
-<textarea name="Вопрос 3" placeholder="Твой ответ..." required></textarea>
+<label for="q3">3. Понятны ли тебе мини-уроки? Что было сложным?</label>
+<textarea id="q3" name="question_3" placeholder="Твой ответ..." required></textarea>
 </div>
 
 <div class="question">
-<label>4. Помогает ли сайт тебе учиться и лучше понимать математику?</label>
-<textarea name="Вопрос 4" placeholder="Твой ответ..." required></textarea>
+<label for="q4">4. Помогает ли сайт тебе учиться и лучше понимать математику?</label>
+<textarea id="q4" name="question_4" placeholder="Твой ответ..." required></textarea>
 </div>
 
 <div class="question">
-<label>5. Какие ошибки или неудобства ты заметил(а)?</label>
-<textarea name="Вопрос 5" placeholder="Твой ответ..." required></textarea>
+<label for="q5">5. Какие ошибки или неудобства ты заметил(а)?</label>
+<textarea id="q5" name="question_5" placeholder="Твой ответ..." required></textarea>
 </div>
 
 <div class="question">
-<label>6. Что тебе больше всего понравилось на сайте?</label>
-<textarea name="Вопрос 6" placeholder="Твой ответ..." required></textarea>
+<label for="q6">6. Что тебе больше всего понравилось на сайте?</label>
+<textarea id="q6" name="question_6" placeholder="Твой ответ..." required></textarea>
 </div>
 
 <div class="question">
-<label>7. Что бы ты хотел(а) добавить или изменить?</label>
-<textarea name="Вопрос 7" placeholder="Твой ответ..." required></textarea>
+<label for="q7">7. Что бы ты хотел(а) добавить или изменить?</label>
+<textarea id="q7" name="question_7" placeholder="Твой ответ..." required></textarea>
 </div>
 
 <div class="question">
-<label>8. Какие советы ты можешь дать разработчикам?</label>
-<textarea name="Вопрос 8" placeholder="Твой ответ..." required></textarea>
+<label for="q8">8. Какие советы ты можешь дать разработчикам?</label>
+<textarea id="q8" name="question_8" placeholder="Твой ответ..." required></textarea>
 </div>
 
 <button type="submit" id="submitBtn">
@@ -240,10 +244,12 @@ form.addEventListener("submit", async function(e) {
 
     button.disabled = true;
     button.textContent = "Отправляем...";
-
     errorBox.style.display = "none";
 
     try {
+        const formData = new FormData(form);
+        const answers = Object.fromEntries(formData.entries());
+
         const response = await fetch(
             "https://formsubmit.co/ajax/zarelliaxx@gmail.com",
             {
@@ -253,16 +259,16 @@ form.addEventListener("submit", async function(e) {
                     "Accept": "application/json"
                 },
                 body: JSON.stringify({
-                    ...Object.fromEntries(new FormData(form)),
-                    _subject: "Новый отзыв — Где ошибка?"
+                    ...answers,
+                    _subject: "Новый отзыв — Где ошибка?",
+                    _template: "table"
                 })
             }
         );
 
         const result = await response.json();
 
-        if (!response.ok ||
-            String(result.success) !== "true") {
+        if (!response.ok || String(result.success) !== "true") {
             throw new Error(
                 result.message || "Сервис не принял ответы."
             );
