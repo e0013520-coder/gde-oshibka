@@ -40,6 +40,7 @@ export function speak(text, onFail = () => {}) {
   current.lang = 'ru-RU';
   if (voice) current.voice = voice;
   current.rate = 0.9;
+  current.volume = 0.6; // записанные фразы тоже сделаны тише
   let started = false;
   current.onstart = () => { started = true; };
   phrase = current;
