@@ -104,6 +104,7 @@ button {
     font-weight: bold;
     cursor: pointer;
     box-shadow: 0 5px 0 #284c99;
+    transition: opacity 0.2s;
 }
 
 button:disabled {
@@ -157,7 +158,7 @@ footer {
     <div class="logo">☺</div>
     <h1>Твоё мнение важно!</h1>
     <p class="subtitle">
-        Помоги нам улучшить наш сайт «Где ошибка?».
+        Помоги нам улучшить сайт «Где ошибка?».
         Ответь на несколько вопросов о своём опыте.
     </p>
 </header>
@@ -212,14 +213,19 @@ footer {
 
 </form>
 
-<div class="message success" id="success">
-<h2>Спасибо вам большое за ваш отзыв!</h2>
-<p>Ваши ответы помогут сделать сайт лучше.</p>
+<div class="message success" id="success" role="status" aria-live="polite">
+<h2>Спасибо за ваш отзыв!</h2>
+<p>
+Команда Spice Code благодарит вас за поддержку и уделённое время.
+Ваше мнение поможет нам сделать проект лучше!
+</p>
 </div>
 
-<div class="message error" id="error">
+<div class="message error" id="error" role="alert">
 <h3>Не удалось отправить ответы</h3>
-<p id="errorText">Проверьте интернет и попробуйте ещё раз.</p>
+<p id="errorText">
+Проверьте интернет и попробуйте ещё раз.
+</p>
 </div>
 
 </div>
@@ -237,20 +243,25 @@ const success = document.getElementById("success");
 const errorBox = document.getElementById("error");
 const errorText = document.getElementById("errorText");
 
-form.addEventListener("submit", async function(e) {
-    e.preventDefault();
+let isSending = false;
 
-    if (!form.reportValidity()) return;
+form.addEventListener("submit", async function(event) {
+    event.preventDefault();
 
+    if (isSending || !form.reportValidity()) {
+        return;
+    }
+
+    isSending = true;
     button.disabled = true;
     button.textContent = "Отправляем...";
     errorBox.style.display = "none";
 
     const controller = new AbortController();
 
-    const timeout = setTimeout(() => {
+    const timeout = setTimeout(function() {
         controller.abort();
-    }, 15000);
+    }, 25000);
 
     try {
         const formData = new FormData(form);
@@ -273,7 +284,15 @@ form.addEventListener("submit", async function(e) {
             }
         );
 
-        const result = await response.json();
+        const responseText = await response.text();
+
+        let result;
+
+        try {
+            result = JSON.parse(responseText);
+        } catch {
+            throw new Error("Сервис вернул некорректный ответ.");
+        }
 
         if (!response.ok || String(result.success) !== "true") {
             throw new Error(
@@ -287,16 +306,19 @@ form.addEventListener("submit", async function(e) {
     } catch (err) {
         if (err.name === "AbortError") {
             errorText.textContent =
-                "Спасибо за отзыв! TEAM CODE SPICY искренне благодарит вас за уделенное время, поддержку и помощь в развитии нашего проекта. Ваше мнение очень важно для нас!:3.";
+                "Ответ сервера задерживается. Возможно, запрос уже обработан. Проверьте почту, прежде чем отправлять ответы повторно.";
         } else {
             errorText.textContent =
                 "Ошибка отправки: " + err.message +
-                ". Проверьте интернет и активацию почты FormSubmit.";
+                " Проверьте интернет и активацию почты FormSubmit.";
         }
 
         errorBox.style.display = "block";
+
         button.disabled = false;
         button.textContent = "Попробовать ещё раз";
+
+        isSending = false;
 
     } finally {
         clearTimeout(timeout);
