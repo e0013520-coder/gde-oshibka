@@ -1,0 +1,54 @@
+// Картинки к шагам урока: кубики, десятки, ряды и запись в столбик.
+import { el } from './ui.js';
+import { tens, units } from './tools.js';
+
+const repeat = (n, make) => Array.from({ length: n }, (_, i) => make(i));
+const cell = (kind) => el('i', { class: kind });
+
+const painters = {
+  // Палочка — десяток, кубик — единица. Пунктиром показано то, что забрали.
+  blocks({ rods, cubes, goneRods, goneCubes }) {
+    const rodRow = el('div', { class: 'rods' }, ...repeat(rods, () => cell('rod')), ...repeat(goneRods, () => cell('rod gone')));
+    const cubeRow = el('div', { class: 'cubes' }, ...repeat(cubes, () => cell('cube')), ...repeat(goneCubes, () => cell('cube gone')));
+    return [`Десятков: ${rods}, единиц: ${cubes}`, rodRow, cubeRow];
+  },
+
+  // Две рамки по десять клеток: видно, когда десяток заполнен.
+  frame({ first, second, gone }) {
+    const total = first + second;
+    const kind = (i) => {
+      if (i >= total) return 'slot';
+      if (i >= total - gone) return 'cube gone';
+      return i < first ? 'cube' : 'cube second';
+    };
+    const frame = (start) => el('div', { class: 'ten' }, ...repeat(10, (i) => cell(kind(start + i))));
+    return [`Кубиков: ${total - gone}`, frame(0), ...(total > 10 ? [frame(10)] : [])];
+  },
+
+  grid({ rows, cols, counted }) {
+    const line = (r) => el('div', { class: r < counted ? 'line counted' : 'line' }, ...repeat(cols, () => cell('cube')));
+    return [`Рядов: ${rows}, в каждом по ${cols}`, ...repeat(rows, line)];
+  },
+
+  column({ a, b, focus, carry, result }) {
+    const digit = (text, on) => el('b', { class: on ? 'on' : '' }, text);
+    const cells = String(result).padStart(3, ' ').split('');
+    return [
+      `${a} умножить на ${b}`,
+      el(
+        'div',
+        { class: 'sum' },
+        el('span'), el('span'), el('small', { class: focus === 'carry' ? 'on' : '' }, String(carry)), el('span'),
+        el('span'), el('span'), digit(String(tens(a)), focus === 'tens'), digit(String(units(a)), focus === 'units'),
+        el('span', {}, '×'), el('span'), el('span'), digit(String(b), focus === 'units' || focus === 'tens'),
+        el('hr'),
+        el('span'), ...cells.map((c) => digit(c, false)),
+      ),
+    ];
+  },
+};
+
+export function picture(data) {
+  const [label, ...nodes] = painters[data.type](data);
+  return el('div', { class: `picture ${data.type}`, role: 'img', 'aria-label': label }, ...nodes);
+}

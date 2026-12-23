@@ -1,193 +1,273 @@
-import { makeTask, diagnose, explain, lessonSteps, tens, units, LESSON_TASKS } from './subtraction.js';
+// Экраны тренажёра и переходы между ними.
+import { addition } from './addition.js';
+import { subtraction } from './subtraction.js';
+import { multiplication } from './multiplication.js';
+import { columnMultiplication } from './column-multiplication.js';
+import { diagnose, explain, makeTasks, mistakeName } from './tools.js';
+import { answerCurrent, createRound } from './round.js';
+import { addChild, loadTrials, saveTrials, summary } from './trial.js';
+import { exercise } from './exercise.js';
+import { picture } from './pictures.js';
+import { play, speak, stopSound } from './sound.js';
+import { button, el, keepTogether, listenButton, mascot, stars, topBar } from './ui.js';
 
 const TASKS_IN_ROUND = 5;
-
-const GRADES = [
-  { grade: 1, topic: 'Сложение и вычитание до 20' },
-  { grade: 2, topic: 'Вычитание в столбик', start: showTopic },
-  { grade: 3, topic: 'Таблица умножения' },
-  { grade: 4, topic: 'Умножение и деление в столбик' },
-];
+const TOPICS = [addition, subtraction, multiplication, columnMultiplication];
 
 const screen = document.getElementById('screen');
-
-// Создаёт элемент: el('button', { class: 'btn', onclick }, 'Текст').
-function el(tag, props = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [key, value] of Object.entries(props)) {
-    if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
-    else node.setAttribute(key, value);
-  }
-  node.append(...children);
-  return node;
-}
-
-let audio = null;
-let nextLesson = 0;
-
-function stopSound() {
-  window.speechSynthesis?.cancel();
-  audio?.pause();
-}
-
-// Играем записанную фразу; если файла нет, читает голос браузера.
-function playStep(task, index, text) {
-  stopSound();
-  audio = new Audio(`audio/${task.a}-${task.b}-${index + 1}.mp3`);
-  audio.play().catch(() => speak(text));
-}
+let onKey = null;
 
 function show(...nodes) {
   stopSound();
+  onKey = null;
   screen.replaceChildren(...nodes);
+  window.scrollTo(0, 0);
+  // Программа чтения с экрана должна заметить, что экран сменился.
+  screen.querySelector('h1')?.focus({ preventScroll: true });
 }
 
-// Из русских голосов устройства выбираем самый «живой»: сначала нейронные
-// (в Edge они называются Natural), потом голоса Google, потом любой.
-function bestVoice() {
-  const russian = window.speechSynthesis.getVoices().filter((v) => v.lang.startsWith('ru'));
-  return (
-    russian.find((v) => v.name.includes('Natural')) ??
-    russian.find((v) => v.name.includes('Google')) ??
-    russian[0] ??
-    null
-  );
-}
-// Список голосов загружается не сразу, поэтому запрашиваем его заранее.
-window.speechSynthesis?.getVoices();
+document.addEventListener('keydown', (event) => {
+  if (!event.ctrlKey && !event.metaKey && !event.altKey) onKey?.(event);
+});
 
-function speak(text) {
-  if (!window.speechSynthesis) return;
-  window.speechSynthesis.cancel();
-  const phrase = new SpeechSynthesisUtterance(text.replaceAll('−', ' минус '));
-  phrase.lang = 'ru-RU';
-  phrase.voice = bestVoice();
-  phrase.rate = 0.9;
-  window.speechSynthesis.speak(phrase);
+// Кнопка «назад» на телефоне возвращает в меню, а не закрывает тренажёр.
+function leaveMenu() {
+  if (!history.state?.inside) history.pushState({ inside: true }, '');
 }
-
-// Персонаж-помощник: кубик единицы. mood: 'hi', 'happy' или 'think'.
-function mascot(mood = 'hi') {
-  const mouths = { hi: 'M38 66 Q50 76 62 66', happy: 'M34 62 Q50 84 66 62', think: 'M40 70 H60' };
-  const box = el('div', { class: `mascot ${mood}`, 'aria-hidden': 'true' });
-  box.innerHTML = `<svg viewBox="0 0 100 100">
-    <rect class="body" x="10" y="14" width="80" height="76" rx="22"/>
-    <circle class="eye" cx="36" cy="46" r="6"/><circle class="eye" cx="64" cy="46" r="6"/>
-    <path class="mouth" d="${mouths[mood]}"/></svg>`;
-  return box;
+function goMenu() {
+  if (history.state?.inside) history.back();
+  else showMenu();
 }
+window.addEventListener('popstate', showMenu);
 
-// Звёздочки: сколько примеров из раунда уже решено.
-function stars(solved) {
-  const row = el('div', { class: 'stars', role: 'img', 'aria-label': `Решено ${solved} из ${TASKS_IN_ROUND}` });
-  for (let i = 0; i < TASKS_IN_ROUND; i++) row.append(el('span', { class: i < solved ? 'on' : '' }, '★'));
-  return row;
-}
-
-const button = (label, onclick, extra = '') =>
-  el('button', { type: 'button', class: `btn ${extra}`.trim(), onclick }, label);
+/* ---------- меню ---------- */
 
 function showMenu() {
-  const cards = GRADES.map(({ grade, topic, start }) => {
-    const card = button('', start ?? (() => {}), `card g${grade}`);
-    card.append(el('b', {}, String(grade)), el('strong', {}, 'класс'), el('span', {}, topic), el('small', {}, start ? 'Начать' : 'Скоро'));
-    card.disabled = !start;
+  const cards = TOPICS.map((topic) => {
+    const card = button('', () => showTopic(topic), `card g${topic.grade}`);
+    card.append(el('b', {}, String(topic.grade)), el('strong', {}, 'класс'), el('span', {}, topic.title));
     return card;
   });
-  show(mascot('hi'), el('h1', {}, 'Где ошибка?'), el('p', { class: 'muted' }, 'Привет! Выбери свой класс'), el('div', { class: 'grid' }, ...cards));
-}
-
-function showTopic() {
   show(
     mascot('hi'),
-    el('h1', {}, 'Вычитание в столбик'),
-    button('Мини-урок', () => showLesson(LESSON_TASKS[nextLesson++ % LESSON_TASKS.length], 0)),
-    button('Решать примеры', startRound),
-    button('Назад', showMenu, 'quiet'),
+    el('h1', { tabindex: '-1' }, 'Где ошибка?'),
+    el('p', { class: 'muted' }, 'Привет! Выбери свой класс'),
+    el('div', { class: 'grid' }, ...cards),
+    button('Для учителя и родителей', showTeacher, 'link'),
   );
 }
 
-function blocks(rods, cubes) {
-  const box = el('div', { class: 'blocks', role: 'img', 'aria-label': `Десятков: ${rods}, единиц: ${cubes}` });
-  for (let i = 0; i < rods; i++) box.append(el('i', { class: 'rod' }));
-  for (let i = 0; i < cubes; i++) box.append(el('i', { class: 'cube' }));
-  return box;
-}
-
-function showLesson(task, index, onDone = showTopic) {
-  const steps = lessonSteps(task);
-  const step = steps[index];
-  const last = index === steps.length - 1;
+function showTopic(topic) {
+  leaveMenu();
   show(
-    el('p', { class: 'muted' }, `Шаг ${index + 1} из ${steps.length}`),
-    el('p', { class: 'lesson' }, step.text),
-    blocks(step.rods, step.cubes),
-    button('Прочитать вслух', () => playStep(task, index, step.text), 'quiet'),
-    button(last ? 'Понятно' : 'Дальше', () => (last ? onDone() : showLesson(task, index + 1, onDone))),
+    topBar(topic.title, goMenu),
+    mascot('hi'),
+    el('p', { class: 'lead' }, 'Сначала посмотри мини-урок, а потом решай примеры.'),
+    button('Мини-урок', () => startLesson(topic)),
+    button('Решать примеры', () => startRound(topic), 'quiet'),
   );
 }
 
-function startRound() {
-  const queue = Array.from({ length: TASKS_IN_ROUND }, () => makeTask());
-  showTask({ queue, solved: 0, mistakes: 0 });
+/* ---------- мини-урок ---------- */
+
+const lessonNumber = new Map();
+
+function startLesson(topic) {
+  const number = lessonNumber.get(topic.id) ?? 0;
+  lessonNumber.set(topic.id, number + 1);
+  const task = topic.lessonTasks[number % topic.lessonTasks.length];
+  showLesson(topic, task, 0, {
+    onExit: () => showTopic(topic),
+    onDone: () => startRound(topic),
+    doneLabel: 'К примерам',
+  });
 }
 
-function showTask(round) {
-  const task = round.queue[0];
-  if (!task) return showResult(round);
+function showLesson(topic, task, index, exits) {
+  const steps = topic.lesson(task);
+  const step = steps[index];
+  const isLast = index === steps.length - 1;
+  const recorded = topic.recorded && topic.lessonTasks.includes(task);
+  const listen = () =>
+    recorded ? play(`audio/${task.a}-${task.b}-${index + 1}.mp3`, step.text) : speak(step.text);
+  const back = () => (index ? showLesson(topic, task, index - 1, exits) : exits.onExit());
 
-  const digit = (label) =>
-    el('input', { class: 'digit', inputmode: 'numeric', maxlength: '1', pattern: '[0-9]', required: '', 'aria-label': label });
-  const inTens = digit('Десятки');
-  const inUnits = digit('Единицы');
-  const feedback = el('div', { class: 'feedback', 'aria-live': 'polite' });
-  const check = el('button', { type: 'submit', class: 'btn' }, 'Проверить');
+  show(
+    topBar(`Шаг ${index + 1} из ${steps.length}`, back),
+    el('progress', { max: steps.length, value: index + 1, 'aria-label': 'Прогресс урока' }),
+    picture(step.picture),
+    el('p', { class: 'lesson', 'aria-live': 'polite' }, keepTogether(step.text)),
+    listenButton(listen),
+    button(isLast ? exits.doneLabel : 'Дальше', () => (isLast ? exits.onDone() : showLesson(topic, task, index + 1, exits))),
+  );
+}
 
-  const form = el(
-    'form',
-    {
-      class: 'column',
-      onsubmit: (event) => {
-        event.preventDefault();
-        const kind = diagnose(task, Number(inTens.value), Number(inUnits.value));
-        check.disabled = true;
-        round.queue.shift();
-        if (kind === 'correct') {
-          round.solved += 1;
-        } else {
-          round.mistakes += 1;
-          // Интервальное повторение: пример с ошибкой вернётся через два других.
-          round.queue.splice(2, 0, task);
-        }
-        feedback.classList.toggle('ok', kind === 'correct');
-        feedback.replaceChildren(
-          mascot(kind === 'correct' ? 'happy' : 'think'),
-          el('p', {}, explain(kind, task)),
-          ...(kind === 'correct' ? [] : [button('Показать на кубиках', () => showLesson(task, 0, () => showTask(round)), 'quiet')]),
-          button('Дальше', () => showTask(round)),
-        );
+/* ---------- тренировка ---------- */
+
+function startRound(topic) {
+  showTask(topic, createRound(makeTasks(topic, TASKS_IN_ROUND)));
+}
+
+function showTask(topic, round) {
+  if (!round.queue.length) return showResult(topic, round);
+  const { task } = round.queue[0];
+
+  const item = exercise(topic, task, (value) => {
+    onKey = null;
+    const kind = diagnose(topic, task, value);
+    answerCurrent(round, kind);
+    showFeedback(kind, explain(topic, kind, task, value));
+  });
+
+  function showFeedback(kind, text) {
+    const isCorrect = kind === 'correct';
+    const next = button('Дальше', () => showTask(topic, round));
+    const review = button(
+      'Показать, как решать',
+      () => {
+        const goOn = () => showTask(topic, round);
+        showLesson(topic, task, 0, { onExit: goOn, onDone: goOn, doneLabel: 'Понятно' });
       },
-    },
-    el('span'), el('b', {}, String(tens(task.a))), el('b', {}, String(units(task.a))),
-    el('span', {}, '−'), el('b', {}, String(tens(task.b))), el('b', {}, String(units(task.b))),
-    el('hr'),
-    el('span'), inTens, inUnits,
-    check,
-  );
+      'quiet',
+    );
+    screen.querySelector('.stars').replaceWith(stars(round.solved, round.total));
+    screen.append(
+      el(
+        'section',
+        { class: isCorrect ? 'feedback ok' : 'feedback', role: 'alert' },
+        mascot(isCorrect ? 'happy' : 'think'),
+        el('p', {}, keepTogether(text)),
+        ...(isCorrect ? [] : [listenButton(() => speak(text)), review]),
+        next,
+      ),
+    );
+    next.focus({ preventScroll: true });
+    next.scrollIntoView({ block: 'end' });
+  }
 
-  show(stars(round.solved), form, feedback, button('Выйти', showTopic, 'link'));
-  // В столбике первыми считают единицы.
-  inUnits.focus();
+  show(topBar(topic.title, () => showTopic(topic)), stars(round.solved, round.total), item.sheet, item.pad);
+  onKey = item.onKey;
 }
 
-function showResult({ solved, mistakes }) {
+function showResult(topic, { solved, total, mistakes }) {
+  const perfect = mistakes === 0;
+  show(
+    topBar(topic.title, () => showTopic(topic)),
+    mascot(solved === total ? 'happy' : 'hi'),
+    stars(solved, total),
+    el('p', { class: 'big' }, perfect ? 'Всё без ошибок!' : 'Тренировка закончена!'),
+    el('p', {}, perfect ? 'Отличная работа.' : `Верно решено: ${solved} из ${total}. Ошибки помогают учиться.`),
+    button('Ещё пять примеров', () => startRound(topic)),
+    button('Мини-урок', () => startLesson(topic), 'quiet'),
+    button('Другой класс', goMenu, 'link'),
+  );
+}
+
+/* ---------- проверка «до и после» для взрослых ---------- */
+
+const STAGES = { before: 'До', after: 'После' };
+
+function showTeacher() {
+  leaveMenu();
+  const trials = loadTrials();
+  const total = summary(trials);
+  const round1 = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
+
+  const add = (topic) => {
+    if (saveTrials(addChild(trials, topic.id))) showTeacher();
+    else status.textContent = 'Браузер не разрешает сохранять результаты. Открой тренажёр не в приватном окне.';
+  };
+  const status = el('p', { class: 'muted', role: 'status' });
+
+  show(
+    topBar('Проверка «до и после»', goMenu),
+    el('p', {}, 'Ребёнок решает пять примеров без подсказок, потом занимается с тренажёром и решает ещё пять. Имён нет, только номера. Результаты хранятся в этом браузере.'),
+    ...(total
+      ? [el('p', { class: 'summary' }, `Детей: ${total.children}. Верных ответов в среднем: было ${round1(total.before)}, стало ${round1(total.after)} из ${TASKS_IN_ROUND}.`)]
+      : []),
+    ...trials.map(childCard),
+    el('h2', {}, 'Добавить ребёнка'),
+    el('div', { class: 'choices' }, ...TOPICS.map((topic) => button(`${topic.grade} класс`, () => add(topic), 'quiet'))),
+    ...(trials.length ? [button('Скопировать таблицу', () => copyTable(trials, status), 'quiet'), button('Удалить все результаты', () => confirmClear(), 'link')] : []),
+    status,
+  );
+}
+
+function childCard(trial) {
+  const topic = TOPICS.find((t) => t.id === trial.topicId);
+  const line = (stage) => {
+    const result = trial[stage];
+    if (!result) return el('p', { class: 'muted' }, `${STAGES[stage]}: ещё нет`);
+    const names = result.kinds.map((kind) => mistakeName(topic, kind)).join(', ');
+    return el('p', {}, `${STAGES[stage]}: ${result.correct} из ${TASKS_IN_ROUND}, ${result.seconds} с${names ? `. Ошибки: ${names}` : ''}`);
+  };
+  const actions = [];
+  if (!trial.before) actions.push(button('Начать проверку «до»', () => startTrial(topic, trial.id, 'before')));
+  else if (!trial.after) {
+    actions.push(button('Заниматься', () => showTopic(topic), 'quiet'));
+    actions.push(button('Начать проверку «после»', () => startTrial(topic, trial.id, 'after')));
+  }
+  return el('section', { class: 'child' }, el('h2', {}, `Ребёнок ${trial.id}, ${topic.grade} класс`), line('before'), line('after'), ...actions);
+}
+
+function startTrial(topic, id, stage) {
+  const tasks = makeTasks(topic, TASKS_IN_ROUND);
+  const kinds = [];
+  const started = Date.now();
+
+  function next(index) {
+    if (index === tasks.length) {
+      const seconds = Math.round((Date.now() - started) / 1000);
+      const wrong = kinds.filter((kind) => kind !== 'correct');
+      const result = { correct: tasks.length - wrong.length, seconds, kinds: wrong };
+      saveTrials(loadTrials().map((t) => (t.id === id ? { ...t, [stage]: result } : t)));
+      return showThanks();
+    }
+    const item = exercise(topic, tasks[index], (value) => {
+      kinds.push(diagnose(topic, tasks[index], value));
+      next(index + 1);
+    });
+    show(
+      topBar(`Пример ${index + 1} из ${tasks.length}`, showTeacher),
+      el('progress', { max: tasks.length, value: index, 'aria-label': 'Сколько примеров решено' }),
+      item.sheet,
+      item.pad,
+    );
+    onKey = item.onKey;
+  }
+  next(0);
+}
+
+function showThanks() {
   show(
     mascot('happy'),
-    stars(solved),
-    el('h1', {}, 'Молодец!'),
-    el('p', {}, `Решено примеров: ${solved}. Ошибок по пути: ${mistakes}.`),
-    button('Ещё раз', startRound),
-    button('В меню', showMenu, 'quiet'),
+    el('h1', { tabindex: '-1' }, 'Спасибо!'),
+    el('p', {}, 'Все примеры решены. Позови взрослого.'),
+    button('Результаты', showTeacher),
+  );
+}
+
+async function copyTable(trials, status) {
+  const cells = (result) => (result ? [result.correct, result.seconds] : ['', '']);
+  const rows = trials.map((t) => [t.id, TOPICS.find((x) => x.id === t.topicId).title, ...cells(t.before), ...cells(t.after)]);
+  const header = ['Ребёнок', 'Тема', 'Верно до', 'Секунд до', 'Верно после', 'Секунд после'];
+  try {
+    await navigator.clipboard.writeText([header, ...rows].map((row) => row.join('\t')).join('\n'));
+    status.textContent = 'Таблица скопирована. Её можно вставить в Excel или Google Таблицы.';
+  } catch {
+    status.textContent = 'Не получилось скопировать. Перепиши результаты вручную.';
+  }
+}
+
+function confirmClear() {
+  show(
+    topBar('Удалить результаты?', showTeacher),
+    el('p', {}, 'Все проверки на этом устройстве будут удалены. Вернуть их нельзя.'),
+    button('Удалить', () => {
+      saveTrials([]);
+      showTeacher();
+    }),
+    button('Оставить', showTeacher, 'quiet'),
   );
 }
 
