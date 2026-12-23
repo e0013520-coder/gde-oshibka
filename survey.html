@@ -213,13 +213,13 @@ footer {
 </form>
 
 <div class="message success" id="success">
-<h2>Спасибо за отзыв!</h2>
-<p>Твои ответы помогут сделать сайт лучше.</p>
+<h2>Спасибо вам большое за ваш отзыв!</h2>
+<p>Ваши ответы помогут сделать сайт лучше.</p>
 </div>
 
 <div class="message error" id="error">
 <h3>Не удалось отправить ответы</h3>
-<p id="errorText">Попробуй ещё раз.</p>
+<p id="errorText">Проверьте подключение к интернету и попробуйте ещё раз.</p>
 </div>
 
 </div>
@@ -280,7 +280,7 @@ form.addEventListener("submit", async function(e) {
     } catch (err) {
         errorText.textContent =
             "Ошибка отправки: " + err.message +
-            ". Проверь интернет и активацию почты FormSubmit.";
+            ". Проверьте интернет и попробуйте ещё раз.";
 
         errorBox.style.display = "block";
         button.disabled = false;
