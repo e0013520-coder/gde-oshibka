@@ -47,3 +47,323 @@ h1 {
 .subtitle {
     color: #687791;
     font-size: 17px;
+    line-height: 1.6;
+}
+
+.form-card {
+    background: white;
+    border-radius: 25px;
+    padding: 28px;
+    box-shadow: 0 6px 0 #ccd9ed;
+}
+
+.question { margin-bottom: 28px; }
+
+.question label {
+    display: block;
+    font-size: 17px;
+    font-weight: bold;
+    line-height: 1.5;
+    margin-bottom: 12px;
+}
+
+textarea {
+    width: 100%;
+    min-height: 115px;
+    border: 2px solid #dce7f5;
+    border-radius: 15px;
+    padding: 15px;
+    background: #f8fbff;
+    font-size: 16px;
+    font-family: Arial, sans-serif;
+    color: #253451;
+    resize: vertical;
+}
+
+textarea:focus {
+    outline: none;
+    border-color: #568edb;
+}
+
+textarea::placeholder { color: #9ba9bd; }
+
+button {
+    width: 100%;
+    padding: 19px;
+    background: #3866c4;
+    border: none;
+    border-radius: 17px;
+    color: white;
+    font-size: 19px;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 5px 0 #284c99;
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.message {
+    display: none;
+    text-align: center;
+    padding: 25px;
+    margin-top: 20px;
+    border-radius: 18px;
+    line-height: 1.5;
+}
+
+.success {
+    background: #e0f3e4;
+    color: #276a42;
+}
+
+.error {
+    background: #fff0ed;
+    color: #a33d35;
+}
+
+.pending {
+    background: #edf4ff;
+    color: #315b9e;
+}
+
+.retry-btn {
+    margin-top: 14px;
+    padding: 13px 18px;
+    font-size: 16px;
+    background: #a33d35;
+    box-shadow: 0 4px 0 #7b2b25;
+}
+
+.status-hint {
+    margin-top: 10px;
+    text-align: center;
+    font-size: 14px;
+    color: #687791;
+    min-height: 20px;
+}
+
+footer {
+    text-align: center;
+    color: #7d8ba2;
+    margin-top: 30px;
+    font-size: 14px;
+}
+
+@media(max-width: 500px) {
+    h1 { font-size: 26px; }
+    .form-card { padding: 20px; }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+    <div class="logo">☺</div>
+    <h1>Твоё мнение важно!</h1>
+    <p class="subtitle">
+        Помоги нам улучшить сайт «Где ошибка?».
+        Ответь на несколько вопросов о своём опыте.
+    </p>
+</header>
+
+<div class="form-card">
+
+<form id="surveyForm">
+
+<div class="question">
+<label for="q1">1. Понятен ли тебе интерфейс сайта? Что можно улучшить?</label>
+<textarea id="q1" name="question_1" placeholder="Твой ответ..." required></textarea>
+</div>
+
+<div class="question">
+<label for="q2">2. Удобно ли тебе пользоваться сайтом? Почему?</label>
+<textarea id="q2" name="question_2" placeholder="Твой ответ..." required></textarea>
+</div>
+
+<div class="question">
+<label for="q3">3. Понятны ли тебе мини-уроки? Что было сложным?</label>
+<textarea id="q3" name="question_3" placeholder="Твой ответ..." required></textarea>
+</div>
+
+<div class="question">
+<label for="q4">4. Помогает ли сайт тебе учиться и лучше понимать математику?</label>
+<textarea id="q4" name="question_4" placeholder="Твой ответ..." required></textarea>
+</div>
+
+<div class="question">
+<label for="q5">5. Какие ошибки или неудобства ты заметил(а)?</label>
+<textarea id="q5" name="question_5" placeholder="Твой ответ..." required></textarea>
+</div>
+
+<div class="question">
+<label for="q6">6. Что тебе больше всего понравилось на сайте?</label>
+<textarea id="q6" name="question_6" placeholder="Твой ответ..." required></textarea>
+</div>
+
+<div class="question">
+<label for="q7">7. Что бы ты хотел(а) добавить или изменить?</label>
+<textarea id="q7" name="question_7" placeholder="Твой ответ..." required></textarea>
+</div>
+
+<div class="question">
+<label for="q8">8. Какие советы ты можешь дать разработчикам?</label>
+<textarea id="q8" name="question_8" placeholder="Твой ответ..." required></textarea>
+</div>
+
+<button type="submit" id="submitBtn">
+Отправить ответы
+</button>
+<div class="status-hint" id="statusHint" aria-live="polite"></div>
+
+</form>
+
+<div class="message success" id="success" role="status">
+<h2>Спасибо за ваш отзыв!</h2>
+<p>
+Команда Spice Code благодарит вас за поддержку
+и уделённое время. Ваше мнение поможет нам
+сделать проект лучше!
+</p>
+</div>
+
+<div class="message pending" id="pending" role="status">
+<h3>Сервер отвечает слишком долго</h3>
+<p>
+Запрос не успел завершиться за 15 секунд. Возможно, сервис FormSubmit сейчас перегружен
+или письмо уже ушло. Попробуйте ещё раз через пару секунд.
+</p>
+<button type="button" class="retry-btn" id="pendingRetryBtn">Повторить отправку</button>
+</div>
+
+<div class="message error" id="error" role="alert">
+<h3>Не удалось подтвердить отправку</h3>
+<p id="errorText"></p>
+<button type="button" class="retry-btn" id="retryBtn">Повторить отправку</button>
+</div>
+
+</div>
+
+<footer>
+© 2026 Где ошибка? | Образовательный проект
+</footer>
+
+</div>
+
+<script>
+const ENDPOINT = "https://formsubmit.co/ajax/ilzara694@gmail.com";
+const TIMEOUT_MS = 15000;
+
+const form = document.getElementById("surveyForm");
+const button = document.getElementById("submitBtn");
+const statusHint = document.getElementById("statusHint");
+const success = document.getElementById("success");
+const pending = document.getElementById("pending");
+const errorBox = document.getElementById("error");
+const errorText = document.getElementById("errorText");
+const retryBtn = document.getElementById("retryBtn");
+const pendingRetryBtn = document.getElementById("pendingRetryBtn");
+
+let isSending = false;
+
+function collectAnswers() {
+    return Object.fromEntries(new FormData(form).entries());
+}
+
+async function sendAnswers() {
+    if (isSending || !form.reportValidity()) return;
+
+    const answers = collectAnswers();
+    isSending = true;
+
+    button.disabled = true;
+    retryBtn.disabled = true;
+    pendingRetryBtn.disabled = true;
+    button.textContent = "Отправляем...";
+    statusHint.textContent = "Ожидаем ответ сервера...";
+
+    errorBox.style.display = "none";
+    pending.style.display = "none";
+
+    const controller = new AbortController();
+    const startedAt = Date.now();
+    const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+    const hintInterval = setInterval(() => {
+        const sec = Math.round((Date.now() - startedAt) / 1000);
+        statusHint.textContent = `Отправка идёт... (${sec} сек)`;
+    }, 1000);
+
+    try {
+        const response = await fetch(ENDPOINT, {
+            method: "POST",
+            cache: "no-store",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            },
+            body: JSON.stringify({
+                ...answers,
+                _subject: "Новый отзыв — Где ошибка?",
+                _template: "table",
+                _captcha: "false"
+            }),
+            signal: controller.signal
+        });
+
+        const responseText = await response.text();
+        let result;
+
+        try {
+            result = JSON.parse(responseText);
+        } catch {
+            throw new Error("Сервис вернул некорректный ответ.");
+        }
+
+        if (!response.ok || String(result.success) !== "true") {
+            throw new Error(result.message || "Сервис не принял ответы.");
+        }
+
+        form.style.display = "none";
+        pending.style.display = "none";
+        errorBox.style.display = "none";
+        success.style.display = "block";
+
+    } catch (err) {
+        if (err.name === "AbortError") {
+            pending.style.display = "block";
+            statusHint.textContent = "Превышено время ожидания ответа.";
+        } else {
+            errorText.textContent =
+                err.message +
+                " Проверьте интернет и убедитесь, что почта активирована в FormSubmit.";
+            errorBox.style.display = "block";
+            statusHint.textContent = "Ошибка отправки.";
+        }
+
+        button.disabled = false;
+        retryBtn.disabled = false;
+        pendingRetryBtn.disabled = false;
+        button.textContent = "Попробовать ещё раз";
+
+    } finally {
+        clearTimeout(timer);
+        clearInterval(hintInterval);
+        isSending = false;
+    }
+}
+
+form.addEventListener("submit", function(event) {
+    event.preventDefault();
+    sendAnswers();
+});
+
+retryBtn.addEventListener("click", sendAnswers);
+pendingRetryBtn.addEventListener("click", sendAnswers);
+</script>
+
+</body>
+</html>
