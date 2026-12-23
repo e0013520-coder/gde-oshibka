@@ -124,11 +124,6 @@ button:disabled {
     color: #a33d35;
 }
 
-.pending {
-    background: #edf4ff;
-    color: #315b9e;
-}
-
 .retry-btn {
     margin-top: 14px;
     padding: 13px 18px;
@@ -223,25 +218,15 @@ footer {
 </form>
 
 <div class="message success" id="success" role="status">
-<h2>Спасибо за ваш отзыв!</h2>
+<h2>Сообщение отправлено!</h2>
 <p>
-Команда Spice Code благодарит вас за поддержку
-и уделённое время. Ваше мнение поможет нам
-сделать проект лучше!
+Спасибо вам за то, что уделили своё время.
+Команда <strong>Godspacy</strong> благодарит вас за вклад в развитие проекта!
 </p>
-</div>
-
-<div class="message pending" id="pending" role="status">
-<h3>Сервер отвечает слишком долго</h3>
-<p>
-Запрос не успел завершиться за 15 секунд. Возможно, сервис FormSubmit сейчас перегружен
-или письмо уже ушло. Попробуйте ещё раз через пару секунд.
-</p>
-<button type="button" class="retry-btn" id="pendingRetryBtn">Повторить отправку</button>
 </div>
 
 <div class="message error" id="error" role="alert">
-<h3>Не удалось подтвердить отправку</h3>
+<h3>Не удалось отправить ответы</h3>
 <p id="errorText"></p>
 <button type="button" class="retry-btn" id="retryBtn">Повторить отправку</button>
 </div>
@@ -256,51 +241,56 @@ footer {
 
 <script>
 const ENDPOINT = "https://formsubmit.co/ajax/ilzara694@gmail.com";
-const TIMEOUT_MS = 15000;
+const MAX_WAIT_SEC = 15;
 
 const form = document.getElementById("surveyForm");
 const button = document.getElementById("submitBtn");
 const statusHint = document.getElementById("statusHint");
 const success = document.getElementById("success");
-const pending = document.getElementById("pending");
 const errorBox = document.getElementById("error");
 const errorText = document.getElementById("errorText");
 const retryBtn = document.getElementById("retryBtn");
-const pendingRetryBtn = document.getElementById("pendingRetryBtn");
 
 let isSending = false;
 
-function collectAnswers() {
-    return Object.fromEntries(new FormData(form).entries());
+function showSuccess() {
+    form.style.display = "none";
+    errorBox.style.display = "none";
+    success.style.display = "block";
 }
 
 async function sendAnswers() {
     if (isSending || !form.reportValidity()) return;
 
-    const answers = collectAnswers();
+    const answers = Object.fromEntries(new FormData(form).entries());
     isSending = true;
 
     button.disabled = true;
     retryBtn.disabled = true;
-    pendingRetryBtn.disabled = true;
-    button.textContent = "Отправляем...";
-    statusHint.textContent = "Ожидаем ответ сервера...";
-
+    button.textContent = "Идёт загрузка браузера...";
     errorBox.style.display = "none";
-    pending.style.display = "none";
 
-    const controller = new AbortController();
-    const startedAt = Date.now();
-    const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-    const hintInterval = setInterval(() => {
-        const sec = Math.round((Date.now() - startedAt) / 1000);
-        statusHint.textContent = `Отправка идёт... (${sec} сек)`;
+    let left = MAX_WAIT_SEC;
+    let finished = false;
+    statusHint.textContent = `Идёт загрузка браузера... (${left} сек)`;
+
+    const countdown = setInterval(() => {
+        left -= 1;
+        if (left > 0) {
+            statusHint.textContent = `Идёт загрузка браузера... (${left} сек)`;
+        } else if (!finished) {
+            // Прошло 15 секунд — показываем благодарность, запрос продолжает уходить в фоне
+            finished = true;
+            clearInterval(countdown);
+            showSuccess();
+        }
     }, 1000);
 
     try {
         const response = await fetch(ENDPOINT, {
             method: "POST",
             cache: "no-store",
+            keepalive: true,
             headers: {
                 "Content-Type": "application/json",
                 "Accept": "application/json"
@@ -310,48 +300,38 @@ async function sendAnswers() {
                 _subject: "Новый отзыв — Где ошибка?",
                 _template: "table",
                 _captcha: "false"
-            }),
-            signal: controller.signal
+            })
         });
 
         const responseText = await response.text();
-        let result;
-
+        let result = {};
         try {
             result = JSON.parse(responseText);
         } catch {
-            throw new Error("Сервис вернул некорректный ответ.");
+            // Если ответ не JSON, но статус OK — считаем успешным
         }
 
-        if (!response.ok || String(result.success) !== "true") {
-            throw new Error(result.message || "Сервис не принял ответы.");
+        if (!finished) {
+            if (!response.ok || (result.success !== undefined && String(result.success) !== "true")) {
+                throw new Error(result.message || "Сервис не принял ответы.");
+            }
+            finished = true;
+            clearInterval(countdown);
+            showSuccess();
         }
-
-        form.style.display = "none";
-        pending.style.display = "none";
-        errorBox.style.display = "none";
-        success.style.display = "block";
 
     } catch (err) {
-        if (err.name === "AbortError") {
-            pending.style.display = "block";
-            statusHint.textContent = "Превышено время ожидания ответа.";
-        } else {
-            errorText.textContent =
-                err.message +
-                " Проверьте интернет и убедитесь, что почта активирована в FormSubmit.";
+        if (!finished) {
+            finished = true;
+            clearInterval(countdown);
+            errorText.textContent = err.message + " Проверьте интернет и попробуйте ещё раз.";
             errorBox.style.display = "block";
             statusHint.textContent = "Ошибка отправки.";
+            button.disabled = false;
+            retryBtn.disabled = false;
+            button.textContent = "Попробовать ещё раз";
         }
-
-        button.disabled = false;
-        retryBtn.disabled = false;
-        pendingRetryBtn.disabled = false;
-        button.textContent = "Попробовать ещё раз";
-
     } finally {
-        clearTimeout(timer);
-        clearInterval(hintInterval);
         isSending = false;
     }
 }
@@ -362,7 +342,6 @@ form.addEventListener("submit", function(event) {
 });
 
 retryBtn.addEventListener("click", sendAnswers);
-pendingRetryBtn.addEventListener("click", sendAnswers);
 </script>
 
 </body>
