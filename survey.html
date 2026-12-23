@@ -1,1 +1,271 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Опрос | Где ошибка?</title>
 
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    padding: 30px 16px;
+    font-family: Arial, sans-serif;
+    background: #eef5fd;
+    color: #253451;
+}
+
+.container {
+    max-width: 760px;
+    margin: auto;
+}
+
+header {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.logo {
+    width: 100px;
+    height: 100px;
+    background: #568edb;
+    border-radius: 30px;
+    margin: 15px auto 25px;
+    display: grid;
+    place-items: center;
+    color: white;
+    font-size: 60px;
+}
+
+h1 { font-size: 30px; }
+
+.subtitle {
+    color: #61718e;
+    font-size: 17px;
+    line-height: 1.6;
+}
+
+.form-card {
+    background: white;
+    padding: 28px;
+    border-radius: 25px;
+    box-shadow: 0 5px 0 #ccd9ed;
+}
+
+.question { margin-bottom: 25px; }
+
+.question label {
+    display: block;
+    font-size: 17px;
+    font-weight: bold;
+    line-height: 1.5;
+    margin-bottom: 12px;
+}
+
+textarea {
+    width: 100%;
+    min-height: 110px;
+    padding: 15px;
+    border: 2px solid #dce7f5;
+    border-radius: 15px;
+    background: #f8fbff;
+    color: #253451;
+    font: 16px Arial, sans-serif;
+    resize: vertical;
+    outline: none;
+}
+
+textarea:focus { border-color: #568edb; }
+
+textarea::placeholder { color: #9aa8bb; }
+
+button {
+    width: 100%;
+    padding: 19px;
+    background: #3866c4;
+    color: white;
+    border: none;
+    border-radius: 17px;
+    font-size: 19px;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 5px 0 #284c99;
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+#success, #error {
+    display: none;
+    text-align: center;
+    padding: 25px;
+    border-radius: 18px;
+    margin-top: 20px;
+}
+
+#success {
+    background: #e0f3e4;
+    color: #276a42;
+}
+
+#error {
+    background: #fff0ed;
+    color: #a33d35;
+}
+
+footer {
+    text-align: center;
+    margin-top: 30px;
+    color: #7d8ba2;
+    font-size: 14px;
+}
+
+@media(max-width: 500px) {
+    h1 { font-size: 26px; }
+    .form-card { padding: 20px; }
+    .question label { font-size: 16px; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+    <div class="logo">☺</div>
+    <h1>Поделись своим мнением!</h1>
+    <p class="subtitle">
+        Мы хотим сделать сайт «Где ошибка?» лучше.
+        Расскажи о своих впечатлениях после его использования.
+    </p>
+</header>
+
+<div class="form-card">
+
+<form id="surveyForm">
+
+    <input type="hidden" name="_subject"
+    value="Новый отзыв с сайта «Где ошибка?»">
+
+    <input type="hidden" name="_template" value="table">
+
+    <!-- Защита от автоматического спама -->
+    <input type="text" name="_honey"
+    style="display:none" tabindex="-1" autocomplete="off">
+
+    <div class="question">
+        <label>1. Понятен ли тебе интерфейс сайта? Что было понятно, а что вызвало затруднения?</label>
+        <textarea name="q1" placeholder="Напиши свой ответ здесь..."></textarea>
+    </div>
+
+    <div class="question">
+        <label>2. Удобно ли тебе пользоваться сайтом? Почему?</label>
+        <textarea name="q2" placeholder="Напиши свой ответ здесь..."></textarea>
+    </div>
+
+    <div class="question">
+        <label>3. Понятны ли тебе мини-уроки? Если нет, что именно было сложно понять?</label>
+        <textarea name="q3" placeholder="Напиши свой ответ здесь..."></textarea>
+    </div>
+
+    <div class="question">
+        <label>4. Помогает ли сайт тебе лучше понимать математику и решать примеры? Объясни свой ответ.</label>
+        <textarea name="q4" placeholder="Напиши свой ответ здесь..."></textarea>
+    </div>
+
+    <div class="question">
+        <label>5. Какие ошибки, неисправности или неудобства ты заметил(а) во время использования сайта?</label>
+        <textarea name="q5" placeholder="Напиши свой ответ здесь..."></textarea>
+    </div>
+
+    <div class="question">
+        <label>6. Что тебе больше всего понравилось на сайте?</label>
+        <textarea name="q6" placeholder="Напиши свой ответ здесь..."></textarea>
+    </div>
+
+    <div class="question">
+        <label>7. Что бы ты хотел(а) изменить, улучшить или добавить?</label>
+        <textarea name="q7" placeholder="Напиши свой ответ здесь..."></textarea>
+    </div>
+
+    <div class="question">
+        <label>8. Что ты можешь посоветовать разработчикам сайта?</label>
+        <textarea name="q8" placeholder="Напиши свой ответ здесь..."></textarea>
+    </div>
+
+    <button type="submit" id="submitBtn">
+        Отправить ответы
+    </button>
+
+</form>
+
+<div id="success">
+    <h2>Спасибо за твой отзыв!</h2>
+    <p>Твоё мнение поможет нам сделать сайт лучше.</p>
+</div>
+
+<div id="error">
+    <h3>Не удалось отправить ответы</h3>
+    <p>Проверь подключение к интернету и попробуй ещё раз.</p>
+</div>
+
+</div>
+
+<footer>
+    © Где ошибка? — Учимся с интересом!
+</footer>
+
+</div>
+
+<script>
+const form = document.getElementById("surveyForm");
+const button = document.getElementById("submitBtn");
+
+form.addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const answers = [...form.querySelectorAll("textarea")];
+
+    if (!answers.some(field => field.value.trim())) {
+        alert("Напиши хотя бы один ответ.");
+        return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Отправляем...";
+
+    try {
+        const response = await fetch(
+            "https://formsubmit.co/ajax/zarelliaxx@gmail.com",
+            {
+                method: "POST",
+                body: new FormData(form),
+                headers: {
+                    "Accept": "application/json"
+                }
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok || result.success === "false") {
+            throw new Error("Ошибка отправки");
+        }
+
+        form.style.display = "none";
+        document.getElementById("success").style.display = "block";
+
+    } catch (error) {
+        document.getElementById("error").style.display = "block";
+        button.disabled = false;
+        button.textContent = "Отправить ответы";
+    }
+});
+</script>
+
+</body>
+</html>
