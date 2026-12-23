@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { diagnose, explain, isClear, makeTasks, mistakeName, plural } from '../js/tools.js';
 import { addition } from '../js/addition.js';
 import { subtraction } from '../js/subtraction.js';
@@ -50,4 +51,15 @@ test('в одном раунде примеры не повторяются', ()
 test('окончания слов', () => {
   const word = (n) => plural(n, 'ряд', 'ряда', 'рядов');
   assert.deepEqual([1, 3, 5, 11, 12, 21].map(word), ['1 ряд', '3 ряда', '5 рядов', '11 рядов', '12 рядов', '21 ряд']);
+});
+
+test('к каждому шагу мини-урока записан звук', () => {
+  for (const topic of topics) {
+    for (const task of topic.lessonTasks) {
+      topic.lesson(task).forEach((_, i) => {
+        const file = new URL(`../audio/${task.a}-${task.b}-${i + 1}.mp3`, import.meta.url);
+        assert.ok(existsSync(file), file.pathname);
+      });
+    }
+  }
 });

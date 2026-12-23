@@ -39,7 +39,7 @@ export const multiplication = {
     return [
       { text: `${a} × ${b} — это ${rows(a)} по ${b}.`, picture: grid(0) },
       { text: `Сначала возьмём ${rows(easy)}: ${easy} × ${b} = ${easy * b}. Это легко запомнить.`, picture: grid(easy) },
-      { text: `Осталось ещё ${rows(rest)}: ${rest} × ${b} = ${rest * b}.`, picture: grid(a) },
+      { text: `${rest === 1 ? 'Остался' : 'Осталось'} ещё ${rows(rest)}: ${rest} × ${b} = ${rest * b}.`, picture: grid(a) },
       { text: `Складываем: ${easy * b} + ${rest * b} = ${a * b}. Ответ: ${a * b}.`, picture: grid(a) },
     ];
   },

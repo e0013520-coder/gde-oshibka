@@ -87,7 +87,9 @@ function showLesson(topic, task, index, exits) {
   const steps = topic.lesson(task);
   const step = steps[index];
   const isLast = index === steps.length - 1;
-  const recorded = topic.recorded && topic.lessonTasks.includes(task);
+  // К примерам мини-урока записан голос: audio/52-28-1.mp3 и так далее.
+  // Если меняешь тексты урока, запиши звук заново (audio/phrases.txt).
+  const recorded = topic.lessonTasks.includes(task);
   const listen = (onFail) =>
     recorded ? play(`audio/${task.a}-${task.b}-${index + 1}.mp3`, step.text, onFail) : speak(step.text, onFail);
   const back = () => (index ? showLesson(topic, task, index - 1, exits) : exits.onExit());
