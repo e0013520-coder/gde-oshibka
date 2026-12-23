@@ -17,9 +17,22 @@ const TOPICS = [addition, subtraction, multiplication, columnMultiplication];
 const screen = document.getElementById('screen');
 let onKey = null;
 
+// Дети часто нажимают дважды. Второе нажатие попадает уже в новую кнопку
+// и пропускает объяснение, поэтому сразу после смены экрана нажатия не считаем.
+const DOUBLE_TAP_MS = 400;
+let changedAt = 0;
+const screenChanged = () => { changedAt = performance.now(); };
+
+document.addEventListener('click', (event) => {
+  if (!event.isTrusted || performance.now() - changedAt > DOUBLE_TAP_MS) return;
+  event.preventDefault();
+  event.stopPropagation();
+}, true);
+
 function show(...nodes) {
   stopSound();
   onKey = null;
+  screenChanged();
   screen.replaceChildren(...nodes);
   window.scrollTo(0, 0);
   // Программа чтения с экрана должна заметить, что экран сменился.
@@ -27,6 +40,8 @@ function show(...nodes) {
 }
 
 document.addEventListener('keydown', (event) => {
+  // Удерживаемый Enter не должен пролистывать экраны.
+  if (event.repeat && event.key === 'Enter') return event.preventDefault();
   if (!event.ctrlKey && !event.metaKey && !event.altKey) onKey?.(event);
 });
 
@@ -143,6 +158,7 @@ function showTask(topic, round) {
         next,
       ),
     );
+    screenChanged();
     next.focus({ preventScroll: true });
     next.scrollIntoView({ block: 'end' });
   }
