@@ -1,11 +1,13 @@
 // Звук: записанные фразы, а если их нет, голос браузера.
 
 let audio = null;
+let phrase = null; // храним ссылку, иначе браузер может оборвать речь
 
 export function stopSound() {
   window.speechSynthesis?.cancel();
   audio?.pause();
   audio = null;
+  phrase = null;
 }
 
 // Из русских голосов устройства выбираем самый «живой»: сначала нейронные
@@ -24,22 +26,43 @@ window.speechSynthesis?.getVoices();
 
 const SIGNS = { '−': ' минус ', '+': ' плюс ', '×': ' умножить на ', '=': ' равно ' };
 
-export function speak(text) {
+// onFail вызывается, если на устройстве нечем прочитать текст вслух.
+export function speak(text, onFail = () => {}) {
+  const synth = window.speechSynthesis;
+  if (!synth) return onFail();
+  const voices = synth.getVoices();
+  const voice = bestVoice();
+  if (voices.length && !voice) return onFail();
+
+  const wasTalking = synth.speaking || synth.pending;
   stopSound();
-  if (!window.speechSynthesis) return;
-  const phrase = new SpeechSynthesisUtterance(text.replace(/[−+×=]/g, (sign) => SIGNS[sign]));
-  phrase.lang = 'ru-RU';
-  phrase.voice = bestVoice();
-  phrase.rate = 0.9;
-  window.speechSynthesis.speak(phrase);
+  const current = new SpeechSynthesisUtterance(text.replace(/[−+×=]/g, (sign) => SIGNS[sign]));
+  current.lang = 'ru-RU';
+  if (voice) current.voice = voice;
+  current.rate = 0.9;
+  let started = false;
+  current.onstart = () => { started = true; };
+  phrase = current;
+
+  const start = () => {
+    if (phrase !== current) return;
+    synth.resume();
+    synth.speak(current);
+    setTimeout(() => {
+      if (phrase === current && !started) onFail();
+    }, 3000);
+  };
+  // Chrome теряет фразу, если начать её сразу после остановки предыдущей.
+  if (wasTalking) setTimeout(start, 120);
+  else start();
 }
 
-export function play(file, text) {
+export function play(file, text, onFail) {
   stopSound();
   const current = new Audio(file);
   audio = current;
   current.play().catch(() => {
     // Если ребёнок уже ушёл с экрана, молчим.
-    if (audio === current) speak(text);
+    if (audio === current) speak(text, onFail);
   });
 }

@@ -42,7 +42,11 @@ export function stars(solved, total) {
 }
 
 export function listenButton(onclick) {
-  const node = button('', onclick, 'quiet listen');
+  const showProblem = () => {
+    node.disabled = true;
+    node.textContent = 'Здесь звук не работает. Открой ссылку в Chrome';
+  };
+  const node = button('', () => onclick(showProblem), 'quiet listen');
   node.innerHTML =
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="wave" d="M16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/></svg>Послушать';
   return node;

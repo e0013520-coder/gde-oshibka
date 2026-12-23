@@ -7,6 +7,9 @@ const PLACES = ['ед.', 'дес.', 'сот.'];
 export function exercise(topic, task, onAnswer) {
   const { boxes } = topic;
   const isColumn = topic.layout === 'column';
+  // Клеток столько, сколько цифр в ответе. Если ввести больше, появится ещё одна:
+  // без этого нельзя узнать ошибку, где получилось лишнее число цифр.
+  const needed = String(topic.answer(task)).length;
   let value = '';
 
   const cells = Array.from({ length: boxes }, () => el('span', { class: 'digit' }));
@@ -16,10 +19,13 @@ export function exercise(topic, task, onAnswer) {
 
   function draw() {
     const shown = isColumn ? value.padStart(boxes, ' ') : value.padEnd(boxes, ' ');
+    const visible = Math.max(needed, value.length);
     const next = isColumn ? boxes - 1 - value.length : value.length;
     cells.forEach((cell, i) => {
       cell.textContent = shown[i].trim();
-      cell.classList.toggle('next', i === next);
+      const isVisible = isColumn ? i >= boxes - visible : i < visible;
+      cell.classList.toggle('off', !isVisible);
+      cell.classList.toggle('next', isVisible && i === next);
     });
     answer.setAttribute('aria-label', value ? `Ответ: ${value}` : 'Ответ пока пустой');
     done.disabled = !value;

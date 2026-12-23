@@ -131,6 +131,8 @@ progress::-moz-progress-bar { background: var(--star); }
 .sheet.column .answer { display: contents; }
 .digit { display: grid; place-items: center; width: 64px; height: 64px; border: 3px solid var(--line); border-radius: 14px; background: var(--bg); }
 .digit.next { border-color: var(--accent); }
+.row .digit.off { display: none; }
+.column .digit.off { visibility: hidden; }
 
 .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .key { min-height: 58px; padding: 6px; font-size: 1.6rem; }

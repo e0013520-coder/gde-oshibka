@@ -88,8 +88,8 @@ function showLesson(topic, task, index, exits) {
   const step = steps[index];
   const isLast = index === steps.length - 1;
   const recorded = topic.recorded && topic.lessonTasks.includes(task);
-  const listen = () =>
-    recorded ? play(`audio/${task.a}-${task.b}-${index + 1}.mp3`, step.text) : speak(step.text);
+  const listen = (onFail) =>
+    recorded ? play(`audio/${task.a}-${task.b}-${index + 1}.mp3`, step.text, onFail) : speak(step.text, onFail);
   const back = () => (index ? showLesson(topic, task, index - 1, exits) : exits.onExit());
 
   show(
@@ -137,7 +137,7 @@ function showTask(topic, round) {
         { class: isCorrect ? 'feedback ok' : 'feedback', role: 'alert' },
         mascot(isCorrect ? 'happy' : 'think'),
         el('p', {}, keepTogether(text)),
-        ...(isCorrect ? [] : [listenButton(() => speak(text)), review]),
+        ...(isCorrect ? [] : [listenButton((onFail) => speak(text, onFail)), review]),
         next,
       ),
     );
