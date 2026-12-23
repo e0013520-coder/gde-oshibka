@@ -64,6 +64,23 @@ export function explain(topic, kind, task, value) {
   return (topic.explain[kind] ?? COMMON[kind])(task, value);
 }
 
+// Запись голоса к шагу урока или к объяснению ошибки: audio/subtraction-3.mp3,
+// audio/subtraction-added.mp3. В этих фразах нет чисел, поэтому одна запись
+// подходит ко всем примерам темы. Тексты лежат в audio/phrases.txt.
+const voiceFile = (name) => `audio/${name}.mp3`;
+const voice = (topic, task) => topic.voice?.(task) ?? topic.id;
+
+export function lessonSound(topic, task, step) {
+  // К примерам мини-урока записаны отдельные фразы с числами: audio/52-28-1.mp3.
+  if (topic.lessonTasks.includes(task)) return voiceFile(`${task.a}-${task.b}-${step}`);
+  return voiceFile(`${voice(topic, task)}-${step}`);
+}
+
+export function mistakeSound(topic, kind, task) {
+  if (kind === 'reversed' && topic.layout === 'column') return voiceFile('common-reversed-column');
+  return voiceFile(`${topic.explain[kind] ? voice(topic, task) : 'common'}-${kind}`);
+}
+
 // Короткие названия ошибок для таблицы учителя.
 export function mistakeName(topic, kind) {
   return topic.names[kind] ?? { reversed: 'цифры наоборот', offByOne: 'ошибка на 1', other: 'другая ошибка' }[kind];

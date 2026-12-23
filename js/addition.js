@@ -19,6 +19,8 @@ export const addition = {
     }
   },
   sign: ({ sign }) => sign,
+  // У сложения и вычитания разные шаги, поэтому и записи голоса разные.
+  voice: ({ sign }) => (sign === '+' ? 'addition-plus' : 'addition-minus'),
   answer: ({ a, b, sign }) => (sign === '+' ? a + b : a - b),
 
   mistakes({ a, b, sign }) {

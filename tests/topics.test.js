@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { diagnose, explain, isClear, makeTasks, mistakeName, plural } from '../js/tools.js';
+import { diagnose, explain, isClear, lessonSound, makeTasks, mistakeName, mistakeSound, plural } from '../js/tools.js';
 import { addition } from '../js/addition.js';
 import { subtraction } from '../js/subtraction.js';
 import { multiplication } from '../js/multiplication.js';
@@ -53,13 +53,15 @@ test('окончания слов', () => {
   assert.deepEqual([1, 3, 5, 11, 12, 21].map(word), ['1 ряд', '3 ряда', '5 рядов', '11 рядов', '12 рядов', '21 ряд']);
 });
 
-test('к каждому шагу мини-урока записан звук', () => {
+test('к каждому шагу урока и разбору ошибки записан звук', () => {
+  const recorded = (path) => assert.ok(existsSync(new URL(`../${path}`, import.meta.url)), path);
   for (const topic of topics) {
-    for (const task of topic.lessonTasks) {
-      topic.lesson(task).forEach((_, i) => {
-        const file = new URL(`../audio/${task.a}-${task.b}-${i + 1}.mp3`, import.meta.url);
-        assert.ok(existsSync(file), file.pathname);
-      });
+    for (const task of [...topic.lessonTasks, ...makeTasks(topic, 30)]) {
+      topic.lesson(task).forEach((_, i) => recorded(lessonSound(topic, task, i + 1)));
+      for (let value = 0; value < 10 ** topic.boxes; value++) {
+        const kind = diagnose(topic, task, value);
+        if (kind !== 'correct') recorded(mistakeSound(topic, kind, task));
+      }
     }
   }
 });

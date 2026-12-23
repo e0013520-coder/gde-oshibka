@@ -1,12 +1,14 @@
 // Звук: записанные фразы, а если их нет, голос браузера.
 
-let audio = null;
+// Проигрыватель один на всё приложение: браузер не даёт создавать их без конца.
+const player = new Audio();
+let playId = 0; // меняется при каждом запуске и остановке
 let phrase = null; // храним ссылку, иначе браузер может оборвать речь
 
 export function stopSound() {
   window.speechSynthesis?.cancel();
-  audio?.pause();
-  audio = null;
+  player.pause();
+  playId += 1;
   phrase = null;
 }
 
@@ -27,7 +29,7 @@ window.speechSynthesis?.getVoices();
 const SIGNS = { '−': ' минус ', '+': ' плюс ', '×': ' умножить на ', '=': ' равно ' };
 
 // onFail вызывается, если на устройстве нечем прочитать текст вслух.
-export function speak(text, onFail = () => {}) {
+function speak(text, onFail = () => {}) {
   const synth = window.speechSynthesis;
   if (!synth) return onFail();
   const voices = synth.getVoices();
@@ -60,10 +62,10 @@ export function speak(text, onFail = () => {}) {
 
 export function play(file, text, onFail) {
   stopSound();
-  const current = new Audio(file);
-  audio = current;
-  current.play().catch(() => {
+  const current = playId;
+  player.src = file;
+  player.play().catch(() => {
     // Если ребёнок уже ушёл с экрана, молчим.
-    if (audio === current) speak(text, onFail);
+    if (playId === current) speak(text, onFail);
   });
 }

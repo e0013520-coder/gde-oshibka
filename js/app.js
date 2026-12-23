@@ -3,12 +3,12 @@ import { addition } from './addition.js';
 import { subtraction } from './subtraction.js';
 import { multiplication } from './multiplication.js';
 import { columnMultiplication } from './column-multiplication.js';
-import { diagnose, explain, makeTasks, mistakeName } from './tools.js';
+import { diagnose, explain, lessonSound, makeTasks, mistakeName, mistakeSound } from './tools.js';
 import { answerCurrent, createRound, isRetry } from './round.js';
 import { addChild, loadTrials, saveTrials, summary } from './trial.js';
 import { exercise } from './exercise.js';
 import { picture } from './pictures.js';
-import { play, speak, stopSound } from './sound.js';
+import { play, stopSound } from './sound.js';
 import { button, el, keepTogether, listenButton, mascot, stars, topBar } from './ui.js';
 
 const TASKS_IN_ROUND = 5;
@@ -102,11 +102,8 @@ function showLesson(topic, task, index, exits) {
   const steps = topic.lesson(task);
   const step = steps[index];
   const isLast = index === steps.length - 1;
-  // К примерам мини-урока записан голос: audio/52-28-1.mp3 и так далее.
   // Если меняешь тексты урока, запиши звук заново (audio/phrases.txt).
-  const recorded = topic.lessonTasks.includes(task);
-  const listen = (onFail) =>
-    recorded ? play(`audio/${task.a}-${task.b}-${index + 1}.mp3`, step.text, onFail) : speak(step.text, onFail);
+  const listen = (onFail) => play(lessonSound(topic, task, index + 1), step.text, onFail);
   const back = () => (index ? showLesson(topic, task, index - 1, exits) : exits.onExit());
 
   show(
@@ -133,10 +130,10 @@ function showTask(topic, round) {
     onKey = null;
     const kind = diagnose(topic, task, value);
     if (!isRetry(topic, kind)) answerCurrent(round, kind);
-    showFeedback(kind, explain(topic, kind, task, value));
+    showFeedback(kind, explain(topic, kind, task, value), mistakeSound(topic, kind, task));
   });
 
-  function showFeedback(kind, text) {
+  function showFeedback(kind, text, sound) {
     const isCorrect = kind === 'correct';
     const next = button(isRetry(topic, kind) ? 'Ввести ещё раз' : 'Дальше', () => showTask(topic, round));
     const review = button(
@@ -154,7 +151,7 @@ function showTask(topic, round) {
         { class: isCorrect ? 'feedback ok' : 'feedback', role: 'alert' },
         mascot(isCorrect ? 'happy' : 'think'),
         el('p', {}, keepTogether(text)),
-        ...(isCorrect ? [] : [listenButton((onFail) => speak(text, onFail)), review]),
+        ...(isCorrect ? [] : [listenButton((onFail) => play(sound, text, onFail)), review]),
         next,
       ),
     );
