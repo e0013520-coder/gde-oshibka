@@ -40,9 +40,9 @@ export const multiplication = {
     const grid = (first, second = 0) => ({ type: 'grid', rows: a, cols: b, first, second });
     return [
       { text: `${a} × ${b} — это ${rows(a)} по ${b}.`, picture: grid(a) },
-      { text: `Сначала возьмём ${rows(easy)}: ${easy} × ${b} = ${easy * b}. Это легко запомнить.`, picture: grid(easy) },
-      { text: `${rest === 1 ? 'Остался' : 'Осталось'} ещё ${rows(rest)}: ${rest} × ${b} = ${rest * b}.`, picture: grid(easy, rest) },
-      { text: `Складываем: ${easy * b} + ${rest * b} = ${a * b}. Ответ: ${a * b}.`, picture: grid(easy, rest) },
+      { action: 'Взять лёгкие ряды', text: `Сначала возьмём ${rows(easy)}: ${easy} × ${b} = ${easy * b}. Это легко запомнить.`, picture: grid(easy) },
+      { action: 'Взять остальные ряды', text: `${rest === 1 ? 'Остался' : 'Осталось'} ещё ${rows(rest)}: ${rest} × ${b} = ${rest * b}.`, picture: grid(easy, rest) },
+      { ask: true, text: `Складываем: ${easy * b} + ${rest * b} = ${a * b}. Ответ: ${a * b}.`, picture: grid(easy, rest) },
     ];
   },
 };

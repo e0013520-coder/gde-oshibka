@@ -47,17 +47,17 @@ export const addition = {
       const need = 10 - a;
       return [
         { text: `Складываем ${a} + ${b}. Сначала кладём ${cubes(a)}.`, picture: frame(a) },
-        { text: `До десяти не хватает ${need}. Берём ${need} из ${b} и заполняем десяток.`, picture: frame(a, need) },
-        { text: `Осталось положить ещё ${b - need}.`, picture: frame(a, b) },
-        { text: `10 и ${b - need} вместе ${a + b}. Ответ: ${a + b}.`, picture: frame(a, b) },
+        { action: 'Заполнить десяток', text: `До десяти не хватает ${need}. Берём ${need} из ${b} и заполняем десяток.`, picture: frame(a, need) },
+        { action: 'Положить остальные', text: `Осталось положить ещё ${b - need}.`, picture: frame(a, b) },
+        { ask: true, text: `10 и ${b - need} вместе ${a + b}. Ответ: ${a + b}.`, picture: frame(a, b) },
       ];
     }
     const extra = units(a);
     return [
       { text: `Решаем ${a} − ${b}. Кладём ${cubes(a)}: десяток и ещё ${extra}.`, picture: frame(a) },
-      { text: `Сначала забираем ${extra}. Остаётся ровно десять.`, picture: frame(a, 0, extra) },
-      { text: `Всего нужно забрать ${b}, значит забираем ещё ${b - extra}.`, picture: frame(a, 0, b) },
-      { text: `10 − ${b - extra} = ${a - b}. Ответ: ${a - b}.`, picture: frame(a, 0, b) },
+      { action: 'Забрать кубики', text: `Сначала забираем ${extra}. Остаётся ровно десять.`, picture: frame(a, 0, extra) },
+      { action: 'Забрать ещё', text: `Всего нужно забрать ${b}, значит забираем ещё ${b - extra}.`, picture: frame(a, 0, b) },
+      { ask: true, text: `10 − ${b - extra} = ${a - b}. Ответ: ${a - b}.`, picture: frame(a, 0, b) },
     ];
   },
 };

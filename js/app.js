@@ -3,11 +3,11 @@ import { addition } from './addition.js';
 import { subtraction } from './subtraction.js';
 import { multiplication } from './multiplication.js';
 import { columnMultiplication } from './column-multiplication.js';
-import { diagnose, explain, lessonSound, makeTasks, mistakeName, mistakeSound } from './tools.js';
+import { diagnose, explain, lessonChoices, lessonSound, makeTasks, mistakeName, mistakeSound } from './tools.js';
 import { answerCurrent, createRound, isRetry } from './round.js';
 import { addChild, loadTrials, saveTrials, summary } from './trial.js';
 import { exercise } from './exercise.js';
-import { picture } from './pictures.js';
+import { changedPicture, picture } from './pictures.js';
 import { play, stopSound } from './sound.js';
 import { button, el, keepTogether, listenButton, mascot, stars, topBar } from './ui.js';
 
@@ -98,22 +98,56 @@ function startLesson(topic) {
   });
 }
 
-function showLesson(topic, task, index, exits) {
+// Шаг урока. Если на нём нужно действие или ответ, сначала показываем прежнюю
+// картинку и ждём ребёнка (done = false), а потом объяснение.
+function showLesson(topic, task, index, exits, done = false) {
   const steps = topic.lesson(task);
   const step = steps[index];
+  const before = steps[index - 1]?.picture;
   const isLast = index === steps.length - 1;
-  // Если меняешь тексты урока, запиши звук заново (audio/phrases.txt).
-  const listen = (onFail) => play(lessonSound(topic, task, index + 1), step.text, onFail);
-  const back = () => (index ? showLesson(topic, task, index - 1, exits) : exits.onExit());
-
-  show(
+  const back = () => (index ? showLesson(topic, task, index - 1, exits, true) : exits.onExit());
+  const open = () => showLesson(topic, task, index, exits, 'now');
+  const header = [
     topBar(`Шаг ${index + 1} из ${steps.length}`, back),
     el('progress', { max: steps.length, value: index + 1, 'aria-label': 'Прогресс урока' }),
-    picture(step.picture),
+  ];
+
+  if (step.action && !done) {
+    const image = picture(before);
+    image.addEventListener('click', open); // можно нажать и на саму картинку
+    return show(...header, image, el('p', { class: 'lesson' }, 'Теперь твой ход!'), button(step.action, open, 'your-turn'));
+  }
+  if (step.ask && !done) return show(...header, picture(before), ...question(topic, task, open));
+
+  // Если меняешь тексты урока, запиши звук заново (audio/phrases.txt).
+  const listen = (onFail) => play(lessonSound(topic, task, index + 1), step.text, onFail);
+  show(
+    ...header,
+    done === 'now' ? changedPicture(step.picture, before) : picture(step.picture),
+    ...(step.ask && done === 'now' ? [el('div', { class: 'praise' }, mascot('happy'), 'Точно!')] : []),
     el('p', { class: 'lesson', 'aria-live': 'polite' }, keepTogether(step.text)),
     listenButton(listen),
     button(isLast ? exits.doneLabel : 'Дальше', () => (isLast ? exits.onDone() : showLesson(topic, task, index + 1, exits))),
   );
+}
+
+// «Какой будет ответ?» и три варианта. На неверный отвечаем, в чём ошибка.
+function question(topic, task, onCorrect) {
+  const example = `${task.a} ${topic.sign(task)} ${task.b}`;
+  const text = el('p', { class: 'lesson', 'aria-live': 'polite' }, keepTogether(`Как думаешь, сколько будет ${example}?`));
+  const hint = el('div', { class: 'hint' });
+  const choices = lessonChoices(topic, task).map((value) => {
+    const choice = button(String(value), () => {
+      const kind = diagnose(topic, task, value);
+      if (kind === 'correct') return onCorrect();
+      const reason = explain(topic, kind, task, value);
+      choice.disabled = true;
+      text.textContent = keepTogether(reason);
+      hint.replaceChildren(listenButton((onFail) => play(mistakeSound(topic, kind, task), reason, onFail)));
+    }, 'quiet');
+    return choice;
+  });
+  return [text, el('div', { class: 'choices three' }, ...choices), hint];
 }
 
 /* ---------- тренировка ---------- */

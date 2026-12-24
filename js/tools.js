@@ -37,6 +37,15 @@ export function makeTasks(topic, count, random = Math.random) {
   return [...tasks.values()];
 }
 
+// Три ответа на выбор в конце урока: верный и два с типичными ошибками.
+export function lessonChoices(topic, task, random = Math.random) {
+  const correct = topic.answer(task);
+  const wrong = topic.mistakes(task).map(([, value]) => value).filter((value) => value !== correct);
+  const choices = [...new Set(wrong)].slice(0, 2);
+  choices.splice(pick(random, 0, 2), 0, correct);
+  return choices;
+}
+
 // Определяет тип ошибки по ответу ребёнка.
 export function diagnose(topic, task, value) {
   const correct = topic.answer(task);

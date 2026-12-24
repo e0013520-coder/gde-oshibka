@@ -54,3 +54,20 @@ export function picture(data) {
   const [label, ...nodes] = painters[data.type](data);
   return el('div', { class: `picture ${data.type}`, role: 'img', 'aria-label': label }, ...nodes);
 }
+
+// Новая картинка, в которой оживает только то, что изменилось после действия ребёнка.
+export function changedPicture(data, before) {
+  const node = picture(data);
+  const old = picture(before);
+  const look = (item) => item && item.className + item.textContent;
+  const fresh = [...node.children].flatMap((row, r) =>
+    [...row.children].filter((item, i) => look(item) !== look(old.children[r]?.children[i])),
+  );
+  // Чем больше кубиков, тем быстрее они идут друг за другом: всё занимает меньше секунды.
+  const pause = Math.min(60, 700 / fresh.length);
+  fresh.forEach((item, i) => {
+    item.classList.add('fresh');
+    item.style.animationDelay = `${Math.round(i * pause)}ms`;
+  });
+  return node;
+}

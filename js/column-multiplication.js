@@ -65,9 +65,9 @@ export const columnMultiplication = {
     const column = (focus, carry, result) => ({ type: 'column', a, b, focus, carry, result });
     return [
       { text: `Умножаем ${a} на ${b}. Начинаем справа, с единиц.`, picture: column('units', '', '') },
-      { text: `${ua} × ${b} = ${low}. Пишем ${units(low)}, а ${tens(low)} запоминаем: это десятки.`, picture: column('units', tens(low), units(low)) },
-      { text: `Теперь десятки: ${ta} × ${b} = ${high}.`, picture: column('tens', tens(low), units(low)) },
-      { text: `Прибавляем ${tens(low)}, что запомнили: ${high} + ${tens(low)} = ${high + tens(low)}.`, picture: column('carry', tens(low), a * b) },
+      { action: 'Умножить единицы', text: `${ua} × ${b} = ${low}. Пишем ${units(low)}, а ${tens(low)} запоминаем: это десятки.`, picture: column('units', tens(low), units(low)) },
+      { action: 'Умножить десятки', text: `Теперь десятки: ${ta} × ${b} = ${high}.`, picture: column('tens', tens(low), units(low)) },
+      { ask: true, text: `Прибавляем ${tens(low)}, что запомнили: ${high} + ${tens(low)} = ${high + tens(low)}.`, picture: column('carry', tens(low), a * b) },
       { text: `Ответ: ${a * b}.`, picture: column('', '', a * b) },
     ];
   },

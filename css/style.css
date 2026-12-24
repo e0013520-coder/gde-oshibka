@@ -172,6 +172,18 @@ progress::-moz-progress-bar { background: var(--star); }
 .sum b { border-radius: 12px; min-height: 1.25em; }
 .sum .on { background: var(--g2); border-radius: 12px; }
 
+/* ---------- ход ребёнка в уроке ---------- */
+.your-turn { animation: nudge 1.6s var(--ease) 600ms 3; }
+.choices.three { grid-template-columns: repeat(3, 1fr); }
+.choices.three .btn { font-size: 1.6rem; }
+.hint { display: grid; min-height: 64px; }
+.praise { display: flex; justify-content: center; align-items: center; gap: 12px; font-size: 1.5rem; font-weight: 800; }
+.praise .mascot { width: 52px; margin: 0; }
+.praise + .lesson { min-height: 2.9em; }
+.fresh { animation: pop 320ms var(--ease) backwards; }
+.gone.fresh { --leaving: var(--cube); animation: leave 480ms var(--ease) backwards; }
+.rod.gone.fresh { --leaving: var(--rod); }
+
 /* ---------- проверка для взрослых ---------- */
 .summary { padding: 14px; border-radius: var(--radius); background: var(--ok); font-weight: 800; }
 .child { display: grid; gap: 8px; padding: 16px; border-radius: var(--radius); background: var(--card); text-align: left; font-size: 1.05rem; }
@@ -184,12 +196,17 @@ progress::-moz-progress-bar { background: var(--star); }
   .digit { height: 66px; }
   .sheet { font-size: 2rem; padding-block: 8px 12px; }
   .picture { min-height: 210px; }
+  .lesson { min-height: 5em; }
+  .praise + .lesson { min-height: 2em; }
 }
 
 @keyframes blink { 50% { opacity: 0; } }
 @keyframes hop { 40% { transform: translateY(-12px); } }
+@keyframes pop { from { opacity: 0; transform: translateY(-16px) scale(0.8); } }
+@keyframes leave { from { background: var(--leaving); } 50% { background: var(--leaving); transform: translateY(-18px) scale(0.8); } }
+@keyframes nudge { 50% { transform: scale(1.04); } }
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
 @media (prefers-reduced-motion: reduce) {
-  .mascot.happy, .feedback, .digit.next:empty::before { animation: none; }
+  .mascot.happy, .feedback, .digit.next:empty::before, .your-turn, .fresh, .gone.fresh { animation: none; }
   .btn { transition: none; }
 }

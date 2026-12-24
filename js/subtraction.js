@@ -60,9 +60,9 @@ export const subtraction = {
     return [
       { text: `Решаем ${a} − ${b}. Число ${a} — это ${tensWord(ta)} и ${unitsWord(ua)}.`, picture: blocks(ta, ua) },
       { text: `Нужно забрать ${takeUnits(ub)}, а у нас только ${ua}. Не хватает!`, picture: blocks(ta, ua) },
-      { text: `Разменяем один десяток на 10 единиц. Теперь десятков ${ta - 1}, а единиц ${ua + 10}.`, picture: blocks(ta - 1, ua + 10) },
-      { text: `Забираем ${takeUnits(ub)}: ${ua + 10} − ${ub} = ${ua + 10 - ub}.`, picture: blocks(ta - 1, ua + 10 - ub, 0, ub) },
-      { text: `Забираем ${tensWord(tb)}: ${ta - 1} − ${tb} = ${ta - 1 - tb}. Ответ: ${a - b}.`, picture: blocks(ta - 1 - tb, ua + 10 - ub, tb, 0) },
+      { action: 'Разменять десяток', text: `Разменяем один десяток на 10 единиц. Теперь десятков ${ta - 1}, а единиц ${ua + 10}.`, picture: blocks(ta - 1, ua + 10) },
+      { action: 'Забрать единицы', text: `Забираем ${takeUnits(ub)}: ${ua + 10} − ${ub} = ${ua + 10 - ub}.`, picture: blocks(ta - 1, ua + 10 - ub, 0, ub) },
+      { ask: true, text: `Забираем ${tensWord(tb)}: ${ta - 1} − ${tb} = ${ta - 1 - tb}. Ответ: ${a - b}.`, picture: blocks(ta - 1 - tb, ua + 10 - ub, tb, 0) },
     ];
   },
 };

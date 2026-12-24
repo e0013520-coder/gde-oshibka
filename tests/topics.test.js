@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { diagnose, explain, isClear, lessonSound, makeTasks, mistakeName, mistakeSound, plural } from '../js/tools.js';
+import { diagnose, explain, isClear, lessonChoices, lessonSound, makeTasks, mistakeName, mistakeSound, plural } from '../js/tools.js';
 import { addition } from '../js/addition.js';
 import { subtraction } from '../js/subtraction.js';
 import { multiplication } from '../js/multiplication.js';
@@ -93,4 +93,18 @@ test('4 класс: подсказка указывает на нужный ра
   assert.equal(diagnose(columnMultiplication, task, 283), 'unitsWrong');
   assert.equal(diagnose(columnMultiplication, task, 272), 'tensWrong');
   assert.equal(diagnose(columnMultiplication, task, 242), 'forgotCarry');
+});
+
+test('в уроке ребёнок действует сам и угадывает ответ', () => {
+  for (const topic of topics) {
+    for (const task of [...topic.lessonTasks, ...makeTasks(topic, 30)]) {
+      const steps = topic.lesson(task);
+      assert.equal(steps.filter((step) => step.action).length, 2);
+      assert.equal(steps.filter((step) => step.ask).length, 1);
+      const choices = lessonChoices(topic, task);
+      assert.equal(new Set(choices).size, 3, JSON.stringify(task));
+      assert.ok(choices.includes(topic.answer(task)));
+      assert.ok(choices.every((value) => value >= 0));
+    }
+  }
 });
