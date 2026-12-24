@@ -25,7 +25,9 @@ export function exercise(topic, task, onAnswer) {
     el('button', { type: 'button', class: 'digit', onclick: change(() => answer.select(i)) }),
   );
   const labels = cells.map((_, i) => el('small', { class: `p${boxes - 1 - i}` }, place(i).short));
-  const { pad, done } = keypad({
+  // Строка под клетками говорит, что делать прямо сейчас.
+  const tip = el('p', { class: 'tip', role: 'status' });
+  const { pad, done, erase } = keypad({
     onDigit: (digit) => change(() => answer.add(digit))(),
     onErase: change(() => answer.erase()),
     onDone: submit,
@@ -41,12 +43,17 @@ export function exercise(topic, task, onAnswer) {
       cell.classList.toggle('next', answer.isVisible(i) && i === answer.cursor);
       labels[i].classList.toggle('off', !answer.isVisible(i));
     });
+    const isFull = cells.every((_, i) => !answer.isVisible(i) || answer.digits[i] !== '');
+    if (isFull) tip.textContent = 'Проверь и нажми «Готово»';
+    else tip.textContent = isColumn ? `Напиши ${place(answer.cursor).full.toLowerCase()}` : 'Напиши ответ';
     done.disabled = answer.value === null;
+    erase.disabled = answer.digits.every((digit) => digit === '');
   }
 
   function submit() {
     if (answer.value === null) return;
     pad.remove();
+    tip.remove();
     cells.forEach((cell) => {
       cell.disabled = true;
       cell.classList.remove('next');
@@ -56,7 +63,7 @@ export function exercise(topic, task, onAnswer) {
 
   function rowSheet() {
     const question = `${task.a} ${topic.sign(task)} ${task.b} =`;
-    return el('div', { class: 'sheet row' }, el('b', {}, question), el('div', { class: 'answer' }, ...cells));
+    return el('div', { class: 'sheet row' }, el('b', {}, question), el('div', { class: 'answer' }, ...cells), tip);
   }
 
   function columnSheet() {
@@ -69,7 +76,7 @@ export function exercise(topic, task, onAnswer) {
       el('span', {}, topic.sign(task)), ...digits(task.b),
       el('hr'),
       el('span'), ...cells,
-      el('p', { class: 'tip' }, '← Начинай справа, с единиц'),
+      tip,
     );
   }
 

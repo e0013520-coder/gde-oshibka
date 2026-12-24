@@ -52,14 +52,13 @@ export function listenButton(onclick) {
   return node;
 }
 
-// Экранная клавиатура: цифры, стереть и готово.
+// Экранная клавиатура: цифры в два ряда, под ними «Стереть» и «Готово».
 export function keypad({ onDigit, onErase, onDone }) {
   const key = (label, onclick, extra = '') => button(label, onclick, `key ${extra}`);
-  const erase = key('⌫', onErase, 'quiet');
-  erase.setAttribute('aria-label', 'Стереть');
+  const erase = key('Стереть', onErase, 'quiet erase');
   const done = key('Готово', onDone, 'done');
   done.disabled = true;
-  const digits = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => key(String(n), () => onDigit(String(n)), 'quiet'));
-  const pad = el('div', { class: 'keypad' }, ...digits, erase, key('0', () => onDigit('0'), 'quiet'), done);
-  return { pad, done };
+  const digits = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => key(String(n), () => onDigit(String(n)), 'quiet'));
+  const pad = el('div', { class: 'keypad' }, ...digits, erase, done);
+  return { pad, done, erase };
 }
